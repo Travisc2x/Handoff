@@ -2,6 +2,8 @@
 // Run: node tests/run.js   (no deps; mock req/res invoke handlers directly)
 delete process.env.GOOGLE_CLIENT_ID; delete process.env.GOOGLE_CLIENT_SECRET;
 delete process.env.GOOGLE_REDIRECT_URI; delete process.env.STRIPE_SECRET_KEY;
+delete process.env.STRIPE_PUBLISHABLE_KEY; delete process.env.STRIPE_WEBHOOK_SECRET;
+delete process.env.HANDOFF_ALLOW_LIVE_PAYMENTS;
 
 const assert = require('assert');
 const { quote, TIERS } = require('../lib/pricing');
@@ -15,13 +17,20 @@ const sessionApi = require('../api/auth/session');
 const googleApi = require('../api/auth/google');
 const checkoutApi = require('../api/payments/checkout');
 const couriersApi = require('../api/couriers');
+const intentApi = require('../api/payments/intent');
+const connectApi = require('../api/payments/connect');
+const refundApi = require('../api/payments/refund');
+const payoutsApi = require('../api/payments/payouts');
+const stripeWebhookApi = require('../api/webhooks/stripe');
+const stripeLib = require('../lib/stripe');
 
 let passed = 0;
 async function test(name, fn) {
   await fn(); passed++; console.log(`ok ${passed} - ${name}`);
 }
-async function call(handler, { method = 'GET', url = '/', query, body } = {}) {
-  const req = { method, url, query: query || {}, body, headers: { host: 'localhost' } };
+async function call(handler, { method = 'GET', url = '/', query, body, headers, rawBody } = {}) {
+  const req = { method, url, query: query || {}, body, rawBody,
+    headers: Object.assign({ host: 'localhost' }, headers || {}) };
   const res = { statusCode: null, headers: {}, body: '',
     setHeader(k, v) { this.headers[k.toLowerCase()] = v; },
     end(b) { this.body = b || ''; } };
@@ -161,7 +170,8 @@ async function call(handler, { method = 'GET', url = '/', query, body } = {}) {
   });
   await test('auth config demo + demo session + google demo mode', async () => {
     let r = await call(sessionApi, {});
-    assert.deepStrictEqual(r.data.config, { googleConfigured: false, stripeConfigured: false, demoMode: true });
+    assert.deepStrictEqual(r.data.config, { googleConfigured: false, stripeConfigured: false,
+      stripeMode: 'demo', stripePublishableKey: null, demoMode: true });
     r = await call(sessionApi, { method: 'POST', body: { name: 'Test User', email: 't@example.com', role: 'sender', provider: 'demo' } });
     assert.strictEqual(r.status, 201); assert.ok(r.data.sessionToken); assert.strictEqual(r.data.demoMode, true);
     r = await call(googleApi, {});
@@ -174,6 +184,13 @@ async function call(handler, { method = 'GET', url = '/', query, body } = {}) {
     assert.strictEqual(r.data.demoMode, true);
     assert.strictEqual(r.data.checkout.amountCents, 1549);
     assert.strictEqual(r.data.checkout.status, 'demo_only_no_charge');
+    // split: driver majority (1100 pay + 100 tip), HandOff fee only
+    assert.strictEqual(r.data.split.driverAmountCents, 1200);
+    assert.strictEqual(r.data.split.applicationFeeCents, 349);
+    assert.ok(r.data.split.driverAmountCents > r.data.split.applicationFeeCents);
+    assert.deepStrictEqual(r.data.paymentOptions.map((o) => o.id),
+      ['card', 'apple_pay', 'google_pay', 'link']);
+    assert.strictEqual(r.data.authorizeOnly, true);
     const over = await call(checkoutApi, { method: 'POST', body: { miles: 40 } });
     assert.strictEqual(over.status, 422);
   });
@@ -229,6 +246,117 @@ async function call(handler, { method = 'GET', url = '/', query, body } = {}) {
     assert.strictEqual(t.data.tracking.courier.car.color, 'Silver');
     assert.ok(!JSON.stringify(t.data).includes('Reyes'));
   });
+
+  await test('payments split: every tier driver majority, tip 100% driver', () => {
+    for (const cap of [3, 5, 8, 10, 15, 20, 25, 30]) {
+      const split = stripeLib.splitFromQuote(quote(cap, 300));
+      assert.strictEqual(split.driverAmountCents + split.applicationFeeCents, split.totalCents);
+      assert.ok(split.driverAmountCents > split.applicationFeeCents, `tier ${cap}`);
+      assert.strictEqual(split.driverAmountCents - 300, quote(cap, 0).courierPayCents);
+    }
+    const s72 = stripeLib.splitFromQuote(quote(7.2, 0));
+    assert.strictEqual(s72.totalCents, 1449);
+    assert.strictEqual(s72.driverAmountCents, 1100);
+    assert.strictEqual(s72.applicationFeeCents, 349);
+  });
+  await test('stripe form flatten + live key gate + placeholder = demo', () => {
+    const form = stripeLib.flatten({ a: { b: 1 }, items: [{ x: 'y' }], skip: null });
+    assert.strictEqual(form.get('a[b]'), '1');
+    assert.strictEqual(form.get('items[0][x]'), 'y');
+    assert.strictEqual(form.get('skip'), null);
+    assert.strictEqual(stripeLib.stripeMode(), 'demo');
+    process.env.STRIPE_SECRET_KEY = 'sk_live_notrealfortest';
+    try {
+      assert.strictEqual(stripeLib.stripeMode(), 'live');
+      assert.throws(() => stripeLib.assertPaymentsAllowed(),
+        (e) => e.code === 'LIVE_PAYMENTS_NOT_APPROVED');
+    } finally { delete process.env.STRIPE_SECRET_KEY; }
+    process.env.STRIPE_SECRET_KEY = 'sk_test_replace_with_your_key';
+    try { assert.strictEqual(stripeLib.isConfigured(), false); }
+    finally { delete process.env.STRIPE_SECRET_KEY; }
+  });
+  let demoPi;
+  await test('intent demo lifecycle: create/confirm/capture + cancel path', async () => {
+    let r = await call(intentApi, { method: 'POST', body: { action: 'create', miles: 7.2, tipCents: 500, totalCents: 1 } });
+    assert.strictEqual(r.status, 201); assert.strictEqual(r.data.demoMode, true);
+    demoPi = r.data.paymentIntent;
+    assert.strictEqual(demoPi.amountCents, 1949); // client total ignored
+    assert.strictEqual(demoPi.split.driverAmountCents, 1600);
+    r = await call(intentApi, { method: 'POST', body: { action: 'confirm', paymentIntentId: demoPi.id } });
+    assert.strictEqual(r.data.paymentIntent.status, 'requires_capture');
+    r = await call(intentApi, { method: 'POST', body: { action: 'capture', paymentIntentId: demoPi.id } });
+    assert.strictEqual(r.data.paymentIntent.status, 'succeeded');
+    const c = await call(intentApi, { method: 'POST', body: { action: 'create', miles: 2 } });
+    const x = await call(intentApi, { method: 'POST',
+      body: { action: 'cancel', paymentIntentId: c.data.paymentIntent.id } });
+    assert.strictEqual(x.data.paymentIntent.status, 'canceled');
+    const bad = await call(intentApi, { method: 'POST', body: { action: 'capture' } });
+    assert.strictEqual(bad.status, 400);
+  });
+  await test('connect demo onboard + status, account id never public', async () => {
+    let r = await call(connectApi, { method: 'POST',
+      body: { action: 'onboard', courierId: 'courier_sample_maya', email: 'maya@example.com' } });
+    assert.strictEqual(r.status, 201); assert.strictEqual(r.data.demoMode, true);
+    assert.strictEqual(r.data.onboardingUrl, null);
+    assert.strictEqual(r.data.connect.payoutReady, false);
+    r = await call(connectApi, { url: '/api/payments/connect?courierId=courier_sample_maya' });
+    assert.strictEqual(r.status, 200); assert.ok(r.data.connect.accountId);
+    const list = await call(couriersApi, { url: '/api/couriers?city=Kansas%20City' });
+    assert.ok(!JSON.stringify(list.data).includes('stripeAccountId'));
+    assert.ok(!JSON.stringify(list.data).includes(r.data.connect.accountId));
+  });
+  await test('refund demo partial + exceeds rejected; payouts demo', async () => {
+    let r = await call(refundApi, { method: 'POST',
+      body: { paymentIntentId: demoPi.id, amountCents: 449 } });
+    assert.strictEqual(r.status, 201); assert.strictEqual(r.data.refund.amountCents, 449);
+    assert.strictEqual(r.data.refund.status, 'demo_only_no_charge');
+    r = await call(refundApi, { method: 'POST',
+      body: { paymentIntentId: demoPi.id, amountCents: 999999 } });
+    assert.strictEqual(r.status, 422);
+    r = await call(payoutsApi, { url: '/api/payments/payouts?courierId=courier_sample_maya' });
+    assert.strictEqual(r.status, 200); assert.strictEqual(r.data.balance.availableCents, 0);
+    r = await call(payoutsApi, { method: 'POST',
+      body: { courierId: 'courier_sample_maya', amountCents: 1600 } });
+    assert.strictEqual(r.status, 201); assert.strictEqual(r.data.payout.amountCents, 1600);
+  });
+  await test('webhook: bad signature rejected, good applied once, replay duplicate', async () => {
+    const secret = 'whsec_UNITTESTONLY';
+    process.env.STRIPE_WEBHOOK_SECRET = secret;
+    try {
+      const event = { id: 'evt_test_1', type: 'payment_intent.succeeded',
+        data: { object: { id: demoPi.id, amount: 1949, latest_charge: 'ch_test_1',
+          metadata: { jobId: '' } } } };
+      const raw = JSON.stringify(event);
+      let r = await call(stripeWebhookApi, { method: 'POST', rawBody: raw,
+        headers: { 'stripe-signature': 't=1,v1=deadbeef' } });
+      assert.strictEqual(r.status, 400);
+      assert.strictEqual(r.data.error.code, 'INVALID_SIGNATURE');
+      const sig = stripeLib.signWebhookForTest(raw, secret);
+      assert.strictEqual(stripeLib.verifyWebhookSignature(raw, sig, secret), true);
+      assert.strictEqual(stripeLib.verifyWebhookSignature(raw + 'x', sig, secret), false);
+      r = await call(stripeWebhookApi, { method: 'POST', rawBody: raw,
+        headers: { 'stripe-signature': sig } });
+      assert.strictEqual(r.status, 200); assert.strictEqual(r.data.handled, true);
+      r = await call(stripeWebhookApi, { method: 'POST', rawBody: raw,
+        headers: { 'stripe-signature': sig } });
+      assert.strictEqual(r.status, 200); assert.strictEqual(r.data.duplicate, true);
+      const acct = { id: 'evt_test_2', type: 'account.updated',
+        data: { object: { id: 'acct_test_driver', charges_enabled: true,
+          payouts_enabled: true, details_submitted: true,
+          requirements: { currently_due: [] },
+          metadata: { courierId: 'courier_sample_jordan' } } } };
+      const raw2 = JSON.stringify(acct);
+      r = await call(stripeWebhookApi, { method: 'POST', rawBody: raw2,
+        headers: { 'stripe-signature': stripeLib.signWebhookForTest(raw2, secret) } });
+      assert.strictEqual(r.status, 200);
+      const st = await call(connectApi, { url: '/api/payments/connect?courierId=courier_sample_jordan' });
+      assert.strictEqual(st.data.connect.payoutReady, true);
+    } finally { delete process.env.STRIPE_WEBHOOK_SECRET; }
+    const unconfigured = await call(stripeWebhookApi, { method: 'POST', rawBody: '{}',
+      headers: { 'stripe-signature': 't=1,v1=x' } });
+    assert.strictEqual(unconfigured.status, 503);
+  });
+
 
   console.log(`\nAll ${passed} tests passed.`);
 })().catch((err) => { console.error('\nTEST FAILURE:', err); process.exit(1); });

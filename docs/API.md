@@ -199,7 +199,7 @@ Returns `403` for non admin users.
 Return auth/payment configuration state (no secrets):
 
 ```json
-{ "config": { "googleConfigured": false, "stripeConfigured": false, "demoMode": true } }
+{ "config": { "googleConfigured": false, "stripeConfigured": false, "stripeMode": "demo", "stripePublishableKey": null, "demoMode": true } }
 ```
 
 #### `POST /api/auth/session`
@@ -227,26 +227,53 @@ in the Google console must match `GOOGLE_REDIRECT_URI` exactly.
 
 #### `POST /api/payments/checkout`
 
-Create a Stripe Checkout session for a job, in **test mode** while HandOff is
-a demo (`STRIPE_SECRET_KEY` must be an `sk_test_...` key). Requires sign in
-as the customer who booked the job. The amount is priced server side from
-the job; client supplied amounts are never trusted.
+Stripe Checkout session, test mode first. Card + Link types; Apple Pay /
+Google Pay wallets surface in Checkout where enabled in Stripe. Amount is
+server priced from the job (or `miles` + `tipCents`), split into driver
+pay / HandOff fee / tip line items. Authorizes at booking by default
+(`authorizeOnly: true`, manual capture); capture after verified delivery.
+Destination charge to the driver's Connect account when onboarded, with
+the HandOff fee as application fee. No keys = labeled demo, no charge.
+Full setup and live gate: `docs/PAYMENTS.md`.
 
 ```json
-{ "jobId": "job_123" }
+{ "jobId": "job_123", "paymentMethod": "card", "authorizeOnly": true }
 ```
 
-Response `200`:
+Response `201`: `checkoutUrl` to redirect to, `sessionId`, server `split`
+(driver majority, tip 100% to driver), `paymentOptions`, `stripeMode`.
 
-```json
-{ "checkoutUrl": "https://checkout.stripe.com/...", "sessionId": "cs_test_..." }
-```
+#### `POST /api/payments/intent`
 
-Redirect the customer to `checkoutUrl`. Payment confirmation is verified
-server side (Stripe webhook signed with `STRIPE_WEBHOOK_SECRET`, plus Connect
-payout to the courier at launch); a browser redirect back from Stripe alone
-never marks a job paid.
+PaymentIntent lifecycle: `{action:"create", jobId}` (manual capture,
+returns `clientSecret`), `{action:"confirm"|"capture"|"cancel",
+paymentIntentId}`.
 
+#### `POST /api/payments/connect`
+
+Connect Express driver payouts: `{action:"onboard", courierId, email}`
+returns hosted `onboardingUrl`; `{action:"status", courierId}` or GET
+returns charges/payouts readiness. Bank details are collected by Stripe,
+never HandOff.
+
+#### `POST /api/payments/refund`
+
+`{paymentIntentId|jobId, amountCents?}` full/partial refund; reverses the
+driver transfer and application fee proportionally.
+
+#### `GET/POST /api/payments/payouts`
+
+GET balance + recent payouts for a driver; POST manual payout
+`{courierId, amountCents}`. Normal payouts settle automatically via
+destination charges.
+
+#### `POST /api/webhooks/stripe`
+
+Signed Stripe events only (`STRIPE_WEBHOOK_SECRET`): checkout completed,
+PaymentIntent authorized/succeeded/canceled/failed, charge refunded,
+Connect `account.updated`, payout paid/failed. Bad signature 400;
+replayed event id returns `{duplicate:true}`. This webhook, not the
+browser redirect, marks jobs paid.
 
 ## Courier profiles
 

@@ -2,11 +2,13 @@
 const { getStore, id, token, now } = require('../../lib/store');
 const { validateSessionInput } = require('../../lib/validation');
 const { json, methodGuard, parseBody, handleError } = require('../../lib/http');
+const stripe = require('../../lib/stripe');
 
 function config() {
   const googleConfigured = !!(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET && process.env.GOOGLE_REDIRECT_URI);
-  const stripeConfigured = !!process.env.STRIPE_SECRET_KEY;
-  return { googleConfigured, stripeConfigured, demoMode: !googleConfigured };
+  const stripeConfigured = stripe.isConfigured();
+  return { googleConfigured, stripeConfigured, stripeMode: stripe.stripeMode(),
+    stripePublishableKey: stripe.publishableKey(), demoMode: !googleConfigured };
 }
 
 module.exports = async (req, res) => {

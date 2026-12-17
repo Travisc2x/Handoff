@@ -295,6 +295,12 @@ textarea{min-height:auto}
 .review-box{background:var(--soft);border:1px solid var(--line);border-radius:18px;padding:18px;margin-bottom:16px}
 .review-box .qrow:last-child{border:0}
 .pay-demo{border:1.5px dashed #ffc9a8;background:#fff7f0;border-radius:18px;padding:16px;margin-bottom:16px;color:#7a3a08;font-size:14.5px;line-height:1.55}
+.pay-options{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
+.pay-option{display:flex;gap:10px;align-items:flex-start;border:1.5px solid var(--line);background:#fff;border-radius:16px;padding:14px;cursor:pointer;text-align:left;font:inherit;color:var(--navy)}
+.pay-option b{display:block;font-size:15.5px}.pay-option small{color:var(--muted);line-height:1.45;display:block;margin-top:2px}
+.pay-option.active{border-color:var(--orange);background:#fff1e6}
+.pay-split{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin:12px 0}
+@media(max-width:640px){.pay-options{grid-template-columns:1fr}}
 .app-head{display:flex;justify-content:space-between;align-items:flex-end;gap:18px;flex-wrap:wrap;margin-bottom:26px}
 .app-head h2{margin:8px 0 8px}.app-head p{color:var(--muted);margin:0;max-width:640px;line-height:1.6}
 .job-grid,.offer-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
@@ -470,11 +476,22 @@ textarea{min-height:auto}
       </div>
       <div id="reviewPay">
         <div class="review-box" id="reviewBox" aria-live="polite"></div>
-        <div class="pay-demo"><b>Pay demo.</b> No card is collected and nothing is charged. At launch this step is secure card payment, held until delivery is PIN and photo verified. Tips go 100% to your courier.</div>
+        <div class="pay-box" id="payBox">
+          <h3 style="margin:0 0 4px;color:var(--navy)">Payment options</h3>
+          <p class="qnote" style="margin:0">Secure checkout by Stripe. We authorize (hold) the total at booking and capture only after delivery is PIN and photo verified. <span id="payModeNote"><b>Demo mode:</b> Stripe keys are not connected yet, so no card is collected and nothing is charged.</span></p>
+          <div class="pay-options" role="radiogroup" aria-label="Payment method">
+            <button type="button" class="pay-option active" data-pay-method="card" role="radio" aria-checked="true"><span><b>Card</b><small>Visa, Mastercard, Amex, Discover</small></span></button>
+            <button type="button" class="pay-option" data-pay-method="apple_pay" role="radio" aria-checked="false"><span><b>Apple Pay</b><small>Shown in Stripe Checkout on supported Apple devices</small></span></button>
+            <button type="button" class="pay-option" data-pay-method="google_pay" role="radio" aria-checked="false"><span><b>Google Pay</b><small>Shown in Stripe Checkout on supported devices</small></span></button>
+            <button type="button" class="pay-option" data-pay-method="link" role="radio" aria-checked="false"><span><b>Link</b><small>Stripe Link one-click checkout</small></span></button>
+          </div>
+          <div class="pay-split" id="paySplit" aria-live="polite"></div>
+          <p class="qnote">Driver keeps the majority: courier pay plus 100% of your tip. HandOff keeps only the flat fee shown. Change your tip in the price panel any time before booking.</p>
+        </div>
       </div>
-      <button class="btn btn-orange" type="submit" style="width:100%;padding:16px;font-size:16px" id="bookBtn">Book this HandOff — demo</button>
+      <button class="btn btn-orange" type="submit" style="width:100%;padding:16px;font-size:16px" id="bookBtn">Book + authorize payment</button>
       <div class="success" id="bookSuccess" role="status"></div>
-      <p class="qnote" style="margin-top:12px">Demo only. Submitting tries the HandOff API and falls back to a demo job saved in this browser. Nothing is charged and no real courier is dispatched.</p>
+      <p class="qnote" style="margin-top:12px">Submitting creates the job, then opens secure Stripe Checkout to authorize payment. In demo mode (no Stripe keys connected) nothing is charged and no real courier is dispatched.</p>
     </form>
     <aside class="quote" aria-live="polite">
       <h3>Your flat price</h3>
@@ -735,6 +752,10 @@ textarea{min-height:auto}
       <h3 style="color:var(--navy);margin:14px 0 8px">Know the pay before you accept.</h3>
       <p class="qnote">Example: a 7.2 mi offer pays the courier $11.00, the customer total is $14.49 before tip, and any tip is 100% yours. One courier accepts each job atomically, so a taken job can never be double booked.</p>
       <div class="pin-row"><span class="pin-chip">Pickup PIN <b>verified</b></span><span class="pin-chip">Delivery PIN <b>verified</b></span><span class="pin-chip">Photo proof <b>every job</b></span></div>
+      <h3 style="color:var(--navy);margin:20px 0 8px">Get paid with Stripe</h3>
+      <p class="qnote">Driver payouts run through Stripe Connect. You enter identity and bank details on Stripe's secure pages, never here. Each job pays courier pay plus 100% of tips to your connected account; HandOff keeps only its flat fee.</p>
+      <button type="button" class="btn btn-navy" id="connectBtn" style="width:100%">Set up driver payouts</button>
+      <div class="success" id="connectMsg" role="status"></div>
     </div>
   </div>
 </div></section>
@@ -864,7 +885,7 @@ function renderQuote(){
     return;
   }
   $("overAlert").classList.remove("show"); $("bookBtn").disabled = false;
-  $("bookBtn").textContent = "Book this HandOff — demo";
+  $("bookBtn").textContent = "Book + authorize payment";
   $("qPay").textContent = money(q.pay); $("qFee").textContent = money(q.fee);
   $("qTip").textContent = money(tipCents); $("qTotal").textContent = money(q.total + tipCents);
   $("qNote").innerHTML = "Before tip: <b>" + money(q.total) + "</b> · up to " + q.cap + " mi tier. Flat pricing, no surge.";
@@ -1196,9 +1217,15 @@ renderReviews();
       +'<div class="qrow"><span>Item / when</span><b>'+esc(d.item)+" · "+esc(d.when)+"</b></div>"
       +'<div class="qrow"><span>People</span><b>'+esc(d.pickupContact||d.name||"Pickup contact")+" → "+esc(d.recipientName||"Recipient")+"</b></div>"
       +(d.quote?'<div class="qrow"><span>'+d.miles.toFixed(1)+' mi flat price</span><b>'+money(d.quote.totalCents)+" before tip</b></div>"
-      +'<div class="qrow"><span>Tip (100% to courier)</span><b>'+money(tip)+"</b></div>"
-      +'<div class="qrow"><span>Total demo</span><b>'+money(d.quote.totalCents+tip)+"</b></div>"
+      +'<div class="qrow"><span>Tip (100% to driver)</span><b>'+money(tip)+"</b></div>"
+      +'<div class="qrow"><span>Total to authorize</span><b>'+money(d.quote.totalCents+tip)+"</b></div>"
       :'<div class="qrow"><span>Distance</span><b>Over 30 mi needs approval</b></div>');
+    const ps=$("paySplit");
+    if(ps){ps.innerHTML=d.quote
+      ?'<div class="qrow"><span>Driver payout (pay + tip)</span><b>'+money(d.quote.payCents+tip)+'</b></div>'
+       +'<div class="qrow"><span>HandOff fee</span><b>'+money(d.quote.feeCents)+'</b></div>'
+       +'<div class="qrow" style="border:0"><span>Total held at booking</span><b>'+money(d.quote.totalCents+tip)+'</b></div>'
+      :'<p class="qnote" style="margin:0">Over 30 miles needs approval before payment.</p>';}
   }
   document.querySelectorAll("[data-next]").forEach(b=>b.addEventListener("click",()=>{
     const n=Number(b.dataset.next),d=bookingData();
@@ -1229,6 +1256,26 @@ renderReviews();
   $("citySelect").addEventListener("change",renderCouriers);
   document.querySelectorAll(".tab,.tip").forEach(b=>b.addEventListener("click",queueQuote));
 
+  let payMethod="card";
+  api("/api/auth/session",{method:"GET"}).then(r=>{
+    const c=r.ok&&r.data&&r.data.config;
+    if(c&&c.stripeConfigured&&$("payModeNote"))$("payModeNote").innerHTML="<b>Stripe "+esc(c.stripeMode||"test")+" mode connected.</b> Checkout opens on Stripe's secure page.";
+    const qs=new URLSearchParams(window.location.search);
+    if(qs.get("checkout")==="success"&&$("payModeNote"))$("payModeNote").innerHTML="<b>Payment authorized.</b> The hold captures after PIN and photo verified delivery.";
+    if(qs.get("checkout")==="cancelled"&&$("payModeNote"))$("payModeNote").innerHTML="<b>Checkout cancelled.</b> No charge was made; book again when ready.";
+  });
+  document.querySelectorAll("[data-pay-method]").forEach(b=>b.addEventListener("click",()=>{
+    document.querySelectorAll("[data-pay-method]").forEach(x=>{x.classList.remove("active");x.setAttribute("aria-checked","false");});
+    b.classList.add("active");b.setAttribute("aria-checked","true");payMethod=b.dataset.payMethod;
+  }));
+  const connectBtn=$("connectBtn");
+  if(connectBtn)connectBtn.addEventListener("click",async()=>{
+    const msg=$("connectMsg");msg.classList.add("show");msg.innerHTML="Opening secure Stripe payout setup…";
+    const r=await api("/api/payments/connect",{method:"POST",body:JSON.stringify({action:"onboard",courierId:(myCourier&&myCourier.id)||"courier_demo"})});
+    if(r.ok&&r.data&&r.data.onboardingUrl){window.location.href=r.data.onboardingUrl;return;}
+    msg.innerHTML="<b>Demo mode.</b> "+esc((r.data&&r.data.message)||"Stripe Connect is not connected yet. Once test keys are in, this button opens Stripe's secure driver onboarding for identity and bank details.");
+  });
+
   async function createJob(e){
     e.preventDefault();
     const d=bookingData();if(!d.quote)return;
@@ -1240,9 +1287,18 @@ renderReviews();
     const job=r.ok?normJob(r.data,Object.assign({},local,{mine:true,sample:false})):local;
     job.mine=true;job.sample=false;
     jobs=jobs.filter(j=>j.id!==job.id);jobs.push(job);saveJobs(jobs);renderAll();
-    btn.disabled=false;btn.textContent="Book this HandOff — demo";
+    btn.textContent="Opening secure checkout…";
+    const pay=await api("/api/payments/checkout",{method:"POST",body:JSON.stringify(
+      r.ok&&job.id?{jobId:job.id,paymentMethod:payMethod,authorizeOnly:true}
+                  :{miles:d.miles,tipCents:tip,paymentMethod:payMethod,authorizeOnly:true})});
+    const checkoutUrl=pay.ok&&pay.data&&(pay.data.checkoutUrl||(pay.data.checkout&&pay.data.checkout.url));
+    if(checkoutUrl){window.location.href=checkoutUrl;return;}
+    btn.disabled=false;btn.textContent="Book + authorize payment";
+    const payNote=pay.ok&&pay.data&&pay.data.demoMode
+      ?" Payment: demo mode, Stripe not connected yet, so no card was collected and nothing was charged."
+      :" Payment could not start; your job is saved and no charge was made.";
     const s=$("bookSuccess");s.classList.add("show");
-    s.innerHTML="<b>Demo job created"+(r.ok?" via API":" locally (API unavailable)")+".</b> "+esc(job.mode)+" in "+esc(job.city)+", "+Number(job.miles).toFixed(1)+" mi, "+money(job.totalCents)+" total"+(tip?" including "+money(tip)+" tip, 100% to courier":"")+". No charge was made."
+    s.innerHTML="<b>HandOff booked"+(r.ok?" via API":" locally (API unavailable)")+".</b> "+esc(job.mode)+" in "+esc(job.city)+", "+Number(job.miles).toFixed(1)+" mi, "+money(job.totalCents)+" total"+(tip?" including "+money(tip)+" tip, 100% to courier":"")+"."+payNote
       +'<div class="pin-row"><span class="pin-chip">Pickup PIN <b>'+esc(job.pickupPin)+'</b></span><span class="pin-chip">Delivery PIN <b>'+esc(job.deliveryPin)+"</b></span></div>"
       +'<p class="qnote">Once a courier accepts, their profile appears in My HandOffs and tracking: picture, name, rating, and the car they are driving.</p>'
       +'Tracking token <b>'+esc(job.trackingToken)+'</b> · <a href="#tracking" data-track-link="'+esc(job.trackingToken)+'" data-pin="'+esc(job.deliveryPin)+'" style="font-weight:900;text-decoration:underline">Open tracking demo</a> · <a href="#my-handoffs" style="font-weight:900;text-decoration:underline">View in My HandOffs</a>';

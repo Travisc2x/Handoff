@@ -49,7 +49,8 @@ handoff-vercel-site/
 │   ├── reviews.js        # GET/POST /api/reviews
 │   ├── waitlist.js       # /api/waitlist
 │   ├── auth/             # session, Google sign in, OAuth callback
-│   └── payments/         # Stripe checkout (test mode)
+│   ├── payments/         # Stripe Checkout, intents, Connect, refunds, payouts
+│   └── webhooks/         # Signed Stripe webhook receiver
 ├── lib/                  # Shared server helpers (pricing, auth, db, providers)
 ├── tests/
 │   └── run.js            # Test runner: node tests/run.js
@@ -142,8 +143,10 @@ before booking.
 
 Rules that hold until launch sign off:
 
-- Never put live Stripe keys in this project while it is a demo. Test mode
-  keys only (`sk_test_...`).
+- Stripe test mode first (`sk_test_...`). Live keys are refused in code
+  unless `HANDOFF_ALLOW_LIVE_PAYMENTS=true` after Travis approves live
+  payments (see `docs/PAYMENTS.md`). HandOff uses its own Stripe account;
+  never reuse LeapX keys.
 - Never claim a retail partnership, a launched city, or real courier supply
   that has not been confirmed.
 - Demo data must stay clearly labeled as demo wherever it is shown.
@@ -160,8 +163,12 @@ placeholders only; never commit real values. `.env*` files (except
 | `GOOGLE_CLIENT_ID`          | Google OAuth client ID for sign in                                      |
 | `GOOGLE_CLIENT_SECRET`      | Google OAuth client secret (server only)                                |
 | `GOOGLE_REDIRECT_URI`       | OAuth callback URL, must match the Google console exactly               |
-| `STRIPE_SECRET_KEY`         | Stripe secret key, **test mode only** while in demo (`sk_test_...`)     |
-| `STRIPE_WEBHOOK_SECRET`     | Signing secret for Stripe webhook events                                |
+| `STRIPE_SECRET_KEY`         | Stripe secret key, **test mode first** (`sk_test_...`), server only       |
+| `STRIPE_PUBLISHABLE_KEY`    | Stripe publishable key (`pk_test_...`), safe for browser                 |
+| `STRIPE_WEBHOOK_SECRET`     | Signing secret for `POST /api/webhooks/stripe` (`whsec_...`)             |
+| `STRIPE_PAYMENT_METHOD_TYPES` | Checkout methods, default `card,link` (wallets surface via card)       |
+| `STRIPE_CONNECT_COUNTRY`    | Driver Connect Express country, default `US`                             |
+| `HANDOFF_ALLOW_LIVE_PAYMENTS` | Live gate: live keys refused unless exactly `true` (Travis approval)   |
 | `SUPABASE_URL`              | Supabase project URL                                                    |
 | `SUPABASE_ANON_KEY`         | Supabase anon/public key (row level security still applies)             |
 | `SUPABASE_SERVICE_ROLE_KEY` | Supabase service role key (server only, bypasses RLS, never expose)     |
@@ -189,7 +196,13 @@ Endpoint reference: [`docs/API.md`](docs/API.md). In short:
 - `GET/POST /api/reviews`, `/api/waitlist` — reviews and city waitlist.
 - `/api/auth/session`, `/api/auth/google`, `/api/auth/google-callback` —
   session and Google sign in.
-- `POST /api/payments/checkout` — Stripe checkout session (test mode).
+- `POST /api/payments/checkout` — Stripe Checkout (card, Apple Pay, Google
+  Pay, Link), authorize at booking, capture after verified delivery.
+- `POST /api/payments/intent` — PaymentIntent create/confirm/capture/cancel.
+- `POST /api/payments/connect` — Connect Express driver payout onboarding.
+- `POST /api/payments/refund`, `GET/POST /api/payments/payouts`.
+- `POST /api/webhooks/stripe` — signed, idempotent webhook receiver.
+  Full setup: [`docs/PAYMENTS.md`](docs/PAYMENTS.md).
 
 ## Deploy
 

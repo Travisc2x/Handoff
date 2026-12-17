@@ -78,6 +78,13 @@ create table public.courier_profiles (
     check (status in ('pending_review','approved','rejected','suspended')),
   rating numeric(3,2), speed_rating numeric(3,2), accuracy_rating numeric(3,2),
   completed_handoffs int not null default 0,
+  -- Stripe Connect Express (driver payouts). Account id is private:
+  -- API/admin only, never in a public courier profile response.
+  stripe_account_id text unique,
+  stripe_charges_enabled boolean not null default false,
+  stripe_payouts_enabled boolean not null default false,
+  stripe_details_submitted boolean not null default false,
+  stripe_requirements_due text[] not null default '{}',
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
@@ -134,13 +141,52 @@ create table public.payments (
   id uuid primary key default gen_random_uuid(),
   job_id uuid not null references public.jobs(id),
   payer_id uuid references public.users(id),
+  courier_profile_id uuid references public.courier_profiles(id),
   amount_cents int not null check (amount_cents > 0),
+  -- Split: driver_amount = courier pay + 100% tip (majority);
+  -- application_fee = HandOff flat fee only. amount = driver + fee.
+  driver_amount_cents int check (driver_amount_cents >= 0),
+  application_fee_cents int check (application_fee_cents >= 0),
+  tip_cents int not null default 0 check (tip_cents >= 0),
+  refunded_cents int not null default 0 check (refunded_cents >= 0),
   currency text not null default 'usd',
   provider text not null default 'stripe',
-  provider_session_id text unique,
-  provider_payment_intent_id text unique,
+  provider_session_id text unique,          -- Checkout Session cs_...
+  provider_payment_intent_id text unique,   -- PaymentIntent pi_...
+  provider_charge_id text,                  -- Charge ch_...
+  provider_transfer_id text,                -- Connect transfer tr_...
+  destination_account_id text,              -- driver acct_... (private)
+  capture_method text not null default 'manual'
+    check (capture_method in ('manual','automatic')),
   status text not null default 'pending'
-    check (status in ('pending','paid','failed','refunded','cancelled')),
+    check (status in ('pending','checkout_created','requires_payment_method',
+      'authorized','paid','failed','partially_refunded','refunded','canceled')),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  check (driver_amount_cents is null or application_fee_cents is null
+         or driver_amount_cents + application_fee_cents = amount_cents)
+);
+
+-- Stripe webhook idempotency: insert event id first, process once.
+create table public.stripe_events (
+  id text primary key,                      -- evt_...
+  type text not null,
+  account_id text,                          -- connected acct_... if any
+  processed_at timestamptz not null default now()
+);
+
+-- Driver payouts (Connect). Destination charges settle automatically;
+-- rows here mirror payout.paid / payout.failed webhooks + manual payouts.
+create table public.payouts (
+  id uuid primary key default gen_random_uuid(),
+  courier_profile_id uuid references public.courier_profiles(id),
+  provider_payout_id text unique,           -- po_...
+  destination_account_id text,              -- driver acct_... (private)
+  amount_cents int not null check (amount_cents > 0),
+  currency text not null default 'usd',
+  status text not null default 'pending'
+    check (status in ('pending','in_transit','paid','failed','canceled')),
+  arrival_date date,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
@@ -165,6 +211,10 @@ create index offers_courier_status_idx on public.offers (courier_id, status);
 create index events_job_created_idx on public.events (job_id, created_at);
 create index reviews_job_idx on public.reviews (job_id);
 create index payments_job_idx on public.payments (job_id);
+create index payments_status_idx on public.payments (status);
+create index payouts_courier_idx on public.payouts (courier_profile_id);
+create unique index courier_profiles_stripe_account_idx
+  on public.courier_profiles (stripe_account_id) where stripe_account_id is not null;
 create index waitlist_city_role_idx on public.waitlist (city, role);
 
 -- Row Level Security -------------------------------------------------------
@@ -182,6 +232,9 @@ alter table public.reviews  enable row level security;
 alter table public.payments enable row level security;
 alter table public.waitlist enable row level security;
 alter table public.courier_profiles enable row level security;
+alter table public.stripe_events enable row level security;
+alter table public.payouts enable row level security;
+-- stripe_events: service-role API only, no client policies on purpose.
 
 create policy users_read_own on public.users for select
   using (auth_user_id = auth.uid());
@@ -221,6 +274,12 @@ create policy reviews_read_verified on public.reviews for select using (verified
 
 create policy payments_read_payer on public.payments for select
   using (payer_id in (select id from public.users where auth_user_id = auth.uid()));
+-- Payment writes via API/webhook with service role only.
+create policy payouts_read_own on public.payouts for select
+  using (courier_profile_id in (
+    select cp.id from public.courier_profiles cp
+    join public.users u on u.id = cp.user_id
+    where u.auth_user_id = auth.uid()));
 
 -- Courier profiles: customers read APPROVED profiles only, and the API
 -- projects the safe fields (display name, photo, car, partial plate,

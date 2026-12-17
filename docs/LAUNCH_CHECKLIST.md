@@ -76,6 +76,12 @@ never into chat, email, or this repository.
 
 ## 3. Payments
 
+Code side is connected (Checkout card/Apple Pay/Google Pay/Link,
+authorize then capture, Connect Express payouts, refunds, signed
+webhooks; see `docs/PAYMENTS.md`). Remaining is Travis taps + testing:
+
+- [ ] Travis taps in `docs/PAYMENTS.md`: HandOff Stripe account, enable
+      Connect + payment methods, test keys and webhook secret into Vercel.
 - [ ] Full checkout tested in Stripe test mode: quote, checkout, webhook
       confirmation, job marked paid, refund path, and dispute path.
 - [ ] Courier payout tested through Connect in test mode, including the
@@ -84,8 +90,9 @@ never into chat, email, or this repository.
 - [ ] Failed payment, cancelled job, and no show rules defined and tested
       (who is charged, who is refunded, what the courier earns).
 - [ ] Live mode switch is a separate, explicit approval: live keys, live
-      webhook secret, and Connect live onboarding, after sections 1, 2, 4,
-      and 5 are complete.
+      webhook secret, Connect live onboarding, and
+      `HANDOFF_ALLOW_LIVE_PAYMENTS=true` (code refuses live keys without
+      it), after sections 1, 2, 4, and 5 are complete.
 
 ## 4. Courier operations and compliance
 
