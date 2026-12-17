@@ -165,6 +165,72 @@ footer .wordmark{color:#fff}
 @media(max-width:560px){.speed-strip .wrap{grid-template-columns:1fr}}
 @media(max-width:920px){.hero-grid,.booking-inner,.courier{grid-template-columns:1fr}.grid3,.grid4,.city-grid{grid-template-columns:1fr 1fr}.nav nav{display:none}.quote{position:static}.courier{padding:34px 24px}}
 @media(max-width:560px){.grid3,.grid4,.city-grid,.two{grid-template-columns:1fr}.tabs{grid-template-columns:1fr 1fr}.booking-inner{padding:20px}.map{height:280px}.nav .btn-ghost{display:none}section{padding:56px 0}.price-table th,.price-table td{padding:13px 12px;font-size:13.5px}}
+
+/* Polish pass: simple, easy to use, clean cards + pill tabs (HandOff brand only) */
+:root{--radius:24px;--line:#e8ecf4;--soft:#f7f8fb}
+body{font-size:16px;line-height:1.55}
+.wrap{max-width:1120px}
+.demo-bar{font-size:12.5px;padding:7px 14px}
+.nav{height:64px;gap:18px}
+.nav nav{gap:6px;margin-left:8px}
+.nav nav a{padding:9px 13px;border-radius:999px}
+.nav nav a:hover{background:#fff1e6;color:#c24a00}
+.btn{min-height:52px;padding:14px 24px}
+.hero-grid{padding:44px 0 52px;gap:36px}
+h1{font-size:clamp(40px,5.4vw,64px)}
+.lede{font-size:18px;max-width:520px}
+.city-row{background:#fff;border:1.5px solid var(--line);border-radius:999px;padding:6px 6px 6px 18px;width:fit-content;max-width:100%;box-shadow:0 10px 28px rgba(6,19,53,.07)}
+.city-row select{border:0;box-shadow:none!important;padding:10px 34px 10px 6px}
+.trust-row{gap:14px;margin-top:24px}
+.trust-row>div{background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px 14px;flex:1 1 120px}
+.trust-row b{font-size:15px}
+.map-card{border-radius:26px;box-shadow:0 20px 48px rgba(6,19,53,.12)}
+.map{height:300px}
+section{padding:60px 0}
+.sec-head{margin-bottom:30px;text-align:left;max-width:680px;margin-left:0}
+.sec-head p{font-size:16.5px}
+.booking{background:#fff;border:1px solid var(--line);border-radius:28px;padding:0;box-shadow:0 24px 60px rgba(6,19,53,.10);overflow:hidden}
+.booking-inner{border-radius:0;padding:26px;gap:26px}
+.tabs{border-radius:999px;padding:5px;gap:5px;background:#f1f3f8}
+.tab{min-height:54px;border-radius:999px;font-size:15.5px;padding:14px 6px}
+.tab.active{background:var(--orange);box-shadow:0 8px 20px rgba(255,98,0,.30)}
+.field label{font-size:14px}
+select,input[type=text],input[type=number],input[type=email],textarea{min-height:56px;border-radius:16px;padding:15px 16px;font-size:16px}
+textarea{min-height:auto}
+.quote{border-radius:24px;padding:26px;background:#fffaf6}
+.qtotal b{font-size:44px;color:var(--orange)}
+.tip{min-height:50px;border-radius:999px}
+#bookBtn{min-height:58px;border-radius:999px!important;font-size:17px!important}
+.card,.review-card,.city-card{border-radius:24px;box-shadow:0 8px 24px rgba(6,19,53,.05)}
+.card:hover{transform:none;box-shadow:0 14px 34px rgba(6,19,53,.09)}
+.speed-strip .wrap{padding-top:24px;padding-bottom:24px}
+.bottom-nav{display:none}
+.sticky-bar{display:none}
+@media(max-width:920px){
+ .hero-grid{padding:32px 0 40px}
+ .map{height:240px}
+ body{padding-bottom:138px}
+ .sticky-bar{display:flex;position:fixed;left:12px;right:12px;bottom:76px;z-index:60;background:#fff;border:1px solid var(--line);border-radius:20px;box-shadow:0 18px 44px rgba(6,19,53,.18);padding:12px 14px;align-items:center;gap:14px}
+ .sticky-bar .sb-price{flex:1;min-width:0}
+ .sticky-bar .sb-price small{display:block;color:var(--muted);font-weight:700;font-size:12px}
+ .sticky-bar .sb-price b{font-size:26px;color:var(--navy);letter-spacing:-.02em}
+ .sticky-bar a{flex:0 0 auto}
+ .bottom-nav{display:grid;grid-template-columns:repeat(4,1fr);position:fixed;left:0;right:0;bottom:0;z-index:61;background:rgba(255,255,255,.96);backdrop-filter:blur(14px);border-top:1px solid var(--line);padding:8px 10px calc(8px + env(safe-area-inset-bottom))}
+ .bottom-nav a{text-align:center;font-size:12px;font-weight:800;color:var(--muted);padding:7px 2px;border-radius:14px}
+ .bottom-nav a span{display:block;font-size:20px;line-height:1.15}
+ .bottom-nav a:active,.bottom-nav a:focus{background:#fff1e6;color:#c24a00}
+}
+@media(max-width:560px){
+ .wrap{padding:0 16px}
+ .wordmark{font-size:26px}
+ .nav .btn-orange{padding:11px 16px;min-height:46px}
+ .hero-cta .btn{flex:1}
+ .tabs{grid-template-columns:repeat(4,1fr)}
+ .tab{font-size:13.5px;min-height:50px;padding:10px 2px}
+ .booking-inner{padding:18px}
+ .trust-row>div{flex:1 1 42%}
+ section{padding:46px 0}
+}
 </style>
 </head>
 <body>
@@ -202,7 +268,7 @@ footer .wordmark{color:#fff}
     </div>
     <div class="hero-cta">
       <a class="btn btn-orange" href="#book" style="padding:16px 28px;font-size:16px">Get my price</a>
-      <a class="btn btn-ghost" href="#how" style="padding:16px 28px;font-size:16px">How it works</a>
+      <a class="btn btn-ghost" href="#how" style="padding:16px 22px;font-size:16px">How it works</a>
     </div>
     <div class="trust-row">
       <div><b>Flat by distance</b>No surge, ever</div>
@@ -423,6 +489,12 @@ footer .wordmark{color:#fff}
 </div></section>
 </main>
 
+
+<div class="sticky-bar" aria-label="Quick booking"><div class="sb-price"><small id="sbSub">Total before tip · demo</small><b id="sbTotal">$14.49</b></div><a class="btn btn-orange" href="#book">Book</a></div>
+<nav class="bottom-nav" aria-label="HandOff"><a href="#top"><span>⌂</span>Home</a><a href="#book"><span>＋</span>Book</a><a href="#reviews"><span>★</span>Reviews</a><a href="#pricing"><span>$</span>Pricing</a></nav>
+<script>
+(function(){var t=document.getElementById('qTotal'),b=document.getElementById('sbTotal'),sub=document.getElementById('quoteSub'),bs=document.getElementById('sbSub');function sync(){if(t&&b)b.textContent=t.textContent;if(sub&&bs)bs.textContent=sub.textContent+' · demo';}sync();if(window.MutationObserver){var o=new MutationObserver(sync);if(t)o.observe(t,{childList:true,characterData:true,subtree:true});if(sub)o.observe(sub,{childList:true,characterData:true,subtree:true});}})();
+</script>
 <footer><div class="wrap">
   <div class="foot">
     <div>
