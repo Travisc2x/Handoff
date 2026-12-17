@@ -1,0 +1,581 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HandOff — Send, Pick Up, Return, Exchange. Anywhere.</title>
+<meta name="description" content="HandOff is a location-based courier service. Flat pricing by distance, PIN-verified handoffs, photo proof, live GPS. Launching city by city.">
+<style>
+:root{--orange:#FF6200;--navy:#061335;--ink:#0b1530;--muted:#5b657d;--line:#e6e9f2;--soft:#f6f8fc;--green:#0a8a5a;--radius:20px}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;font-family:Inter,ui-sans-system,system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--ink);background:#fff;-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}button,input,select,textarea{font:inherit}
+.wrap{max-width:1180px;margin:0 auto;padding:0 20px}
+.demo-bar{background:var(--navy);color:#fff;text-align:center;font-size:13px;padding:9px 16px;letter-spacing:.01em}
+.demo-bar b{color:#ffb38a}
+header{position:sticky;top:0;z-index:50;background:rgba(255,255,255,.92);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+.nav{display:flex;align-items:center;gap:28px;height:72px}
+.logo{display:flex;align-items:center;gap:11px}
+.wordmark{font-size:30px;font-weight:900;font-style:italic;letter-spacing:-.04em;color:var(--navy);line-height:1}
+.wordmark span{color:var(--orange)}
+.nav nav{display:flex;gap:26px;margin-left:12px;font-weight:600;font-size:15px;color:#2a3552}
+.nav nav a:hover{color:var(--orange)}
+.nav .spacer{flex:1}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;cursor:pointer;font-weight:800;border-radius:999px;padding:13px 22px;font-size:15px;transition:.18s}
+.btn-orange{background:var(--orange);color:#fff;box-shadow:0 10px 24px rgba(255,98,0,.28)}
+.btn-orange:hover{transform:translateY(-1px);box-shadow:0 14px 30px rgba(255,98,0,.34)}
+.btn-ghost{background:#fff;color:var(--navy);border:1.5px solid var(--line)}
+.btn-navy{background:var(--navy);color:#fff}
+.hero{position:relative;overflow:hidden;background:linear-gradient(180deg,#fff 0%,#fff7f1 58%,#fff 100%)}
+.hero:before{content:"";position:absolute;right:-180px;top:-180px;width:560px;height:560px;border-radius:50%;background:radial-gradient(circle,rgba(255,98,0,.16),transparent 65%)}
+.hero-grid{position:relative;display:grid;grid-template-columns:1.02fr .98fr;gap:48px;padding:64px 0 72px;align-items:center}
+.eyebrow{display:inline-flex;align-items:center;gap:8px;background:#fff;border:1px solid #ffd9c4;color:#c24a00;font-weight:800;font-size:13px;padding:8px 13px;border-radius:999px}
+.eyebrow i{width:8px;height:8px;border-radius:50%;background:var(--green);display:block}
+h1{font-size:clamp(44px,6vw,72px);line-height:.98;letter-spacing:-.045em;color:var(--navy);margin:20px 0 18px;font-weight:900}
+h1 em{color:var(--orange);font-style:italic}
+.lede{font-size:19px;line-height:1.6;color:var(--muted);max-width:560px;margin:0 0 26px}
+.city-row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:0 0 18px}
+.city-row label{font-weight:800;color:var(--navy);font-size:14px}
+select,input[type=text],input[type=number],input[type=email],textarea{border:1.5px solid var(--line);border-radius:14px;padding:13px 15px;background:#fff;color:var(--ink);outline:none;width:100%}
+select:focus,input:focus,textarea:focus{border-color:var(--orange);box-shadow:0 0 0 4px rgba(255,98,0,.14)}
+.city-row select{width:auto;font-weight:700;padding:12px 40px 12px 16px;border-radius:999px}
+.pill{display:inline-flex;padding:6px 11px;border-radius:999px;font-size:12.5px;font-weight:800}
+.pill-live{background:#e6f6ef;color:var(--green)}.pill-soon{background:#fff1e6;color:#c24a00}.pill-wait{background:#eef1f8;color:var(--muted)}
+.hero-cta{display:flex;gap:12px;flex-wrap:wrap;margin-top:8px}
+.trust-row{display:flex;gap:22px;flex-wrap:wrap;margin-top:30px;color:var(--muted);font-size:14px;font-weight:600}
+.trust-row b{color:var(--navy);display:block;font-size:17px}
+/* map panel */
+.map-card{background:#fff;border:1px solid var(--line);border-radius:28px;box-shadow:0 30px 70px rgba(6,19,53,.14);overflow:hidden}
+.map{position:relative;height:340px;background:#eef3ea}
+.map svg{position:absolute;inset:0;width:100%;height:100%}
+.map-chip{position:absolute;background:#fff;border-radius:14px;box-shadow:0 12px 30px rgba(6,19,53,.18);padding:11px 14px;font-size:13px}
+.map-chip b{color:var(--navy);display:block;font-size:14px}
+.chip-a{left:18px;top:18px}.chip-b{right:18px;bottom:18px;text-align:right}
+.pin{position:absolute;width:38px;height:38px;border-radius:50% 50% 50% 6px;transform:rotate(-45deg);display:grid;place-items:center;color:#fff;font-weight:900;box-shadow:0 10px 22px rgba(0,0,0,.22)}
+.pin span{transform:rotate(45deg);font-size:15px}
+.pin-pickup{left:16%;top:58%;background:var(--navy)}.pin-drop{right:16%;top:22%;background:var(--orange)}
+.courier-dot{position:absolute;left:47%;top:44%;width:46px;height:46px;border-radius:50%;background:#fff;border:3px solid var(--orange);display:grid;place-items:center;font-size:21px;box-shadow:0 12px 26px rgba(6,19,53,.22);animation:bob 2.6s ease-in-out infinite}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+.map-foot{display:flex;justify-content:space-between;gap:14px;padding:18px 20px;align-items:center}
+.map-foot b{color:var(--navy)}.map-foot small{color:var(--muted);display:block;margin-top:2px}
+.eta{font-size:24px;font-weight:900;color:var(--orange);white-space:nowrap}
+/* sections */
+section{padding:78px 0}
+.sec-head{max-width:720px;margin:0 auto 42px;text-align:center}
+.sec-head .kicker{color:var(--orange);font-weight:900;letter-spacing:.14em;text-transform:uppercase;font-size:12.5px}
+h2{font-size:clamp(32px,4.4vw,48px);letter-spacing:-.035em;color:var(--navy);margin:12px 0 14px;line-height:1.05;font-weight:900}
+.sec-head p{color:var(--muted);font-size:17.5px;line-height:1.6;margin:0}
+/* booking */
+.booking{background:var(--navy);border-radius:34px;padding:14px;box-shadow:0 34px 80px rgba(6,19,53,.28)}
+.booking-inner{background:#fff;border-radius:24px;padding:30px;display:grid;grid-template-columns:1.15fr .85fr;gap:34px}
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;background:var(--soft);padding:6px;border-radius:16px;margin-bottom:22px}
+.tab{border:0;background:transparent;padding:13px 6px;border-radius:12px;font-weight:800;color:var(--muted);cursor:pointer;font-size:15px}
+.tab.active{background:var(--navy);color:#fff;box-shadow:0 8px 20px rgba(6,19,53,.25)}
+.field{margin-bottom:15px}.field label{display:block;font-weight:800;font-size:13.5px;color:var(--navy);margin-bottom:7px}
+.field .hint{font-weight:600;color:var(--muted);font-size:12.5px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+input[type=range]{width:100%;accent-color:var(--orange);height:34px}
+.miles-line{display:flex;justify-content:space-between;font-size:13px;color:var(--muted);font-weight:700}
+.quote{background:linear-gradient(160deg,#fff7f1,#fff);border:1.5px solid #ffd9c4;border-radius:22px;padding:24px;align-self:start;position:sticky;top:96px}
+.quote h3{margin:0 0 4px;color:var(--navy);font-size:19px}
+.quote .sub{color:var(--muted);font-size:13.5px;margin-bottom:18px}
+.qrow{display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px dashed var(--line);font-size:15px}
+.qrow span{color:var(--muted)}.qrow b{color:var(--navy)}
+.qtotal{display:flex;justify-content:space-between;align-items:baseline;padding:16px 0 4px}
+.qtotal span{font-weight:800;color:var(--navy)}.qtotal b{font-size:36px;letter-spacing:-.03em;color:var(--navy)}
+.qnote{font-size:13px;color:var(--muted);line-height:1.55}
+.tip-row{display:flex;gap:8px;margin:14px 0}
+.tip{flex:1;border:1.5px solid var(--line);background:#fff;border-radius:12px;padding:10px 4px;font-weight:800;cursor:pointer;color:var(--navy)}
+.tip.active{border-color:var(--orange);background:#fff1e6;color:#c24a00}
+.alert{display:none;background:#fff1e6;border:1px solid #ffc9a8;color:#8a3a00;border-radius:14px;padding:13px 15px;font-size:14px;line-height:1.5;margin-top:14px}
+.alert.show{display:block}
+.success{display:none;background:#e6f6ef;border:1px solid #b7e6cf;color:#065f3f;border-radius:14px;padding:13px 15px;font-size:14px;line-height:1.55;margin-top:14px}
+.success.show{display:block}
+/* cards */
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:20px}
+.card{background:#fff;border:1px solid var(--line);border-radius:var(--radius);padding:28px;transition:.2s}
+.card:hover{transform:translateY(-3px);box-shadow:0 22px 44px rgba(6,19,53,.10)}
+.icon{width:54px;height:54px;border-radius:16px;background:#fff1e6;display:grid;place-items:center;font-size:26px;margin-bottom:16px}
+.card h3{margin:0 0 9px;color:var(--navy);font-size:19px;letter-spacing:-.01em}
+.card p{margin:0;color:var(--muted);line-height:1.62;font-size:15px}
+.step-num{font-size:13px;font-weight:900;color:var(--orange);letter-spacing:.12em}
+.soft{background:var(--soft)}
+/* pricing */
+.price-table{width:100%;border-collapse:separate;border-spacing:0;background:#fff;border:1px solid var(--line);border-radius:22px;overflow:hidden;box-shadow:0 24px 54px rgba(6,19,53,.08)}
+.price-table th{background:var(--navy);color:#fff;text-align:left;padding:17px 20px;font-size:14px;letter-spacing:.02em}
+.price-table td{padding:16px 20px;border-top:1px solid var(--line);font-size:15.5px}
+.price-table tr td:first-child{font-weight:800;color:var(--navy)}
+.price-table td.total{font-weight:900;color:var(--orange);font-size:17px}
+.price-table tbody tr:hover{background:#fff7f1}
+.highlight-row{background:#fff1e6!important}
+/* cities */
+.city-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.city-card{border:1px solid var(--line);border-radius:18px;padding:22px;background:#fff}
+.city-card b{color:var(--navy);font-size:18px;display:block;margin-bottom:8px}
+.city-card p{color:var(--muted);font-size:14px;line-height:1.55;margin:10px 0 0}
+/* courier */
+.courier{background:linear-gradient(135deg,var(--navy),#0d2560);color:#fff;border-radius:34px;padding:52px;display:grid;grid-template-columns:1.1fr .9fr;gap:44px;align-items:center;overflow:hidden;position:relative}
+.courier h2{color:#fff}.courier p{color:#c7d0e8;line-height:1.65;font-size:17px}
+.earn{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);border-radius:22px;padding:26px}
+.earn .row{display:flex;justify-content:space-between;padding:11px 0;border-bottom:1px solid rgba(255,255,255,.14);font-size:15px}
+.earn .row b{color:#ffb38a}
+/* faq */
+.faq{max-width:820px;margin:0 auto}
+details{border:1px solid var(--line);border-radius:16px;padding:20px 22px;margin-bottom:12px;background:#fff}
+summary{font-weight:800;color:var(--navy);cursor:pointer;font-size:16.5px}
+details p{color:var(--muted);line-height:1.65;margin:12px 0 0}
+footer{background:var(--navy);color:#c7d0e8;padding:56px 0 34px}
+.foot{display:flex;justify-content:space-between;gap:34px;flex-wrap:wrap}
+footer .wordmark{color:#fff}
+.foot small{line-height:1.7;display:block;max-width:520px;margin-top:14px}
+.foot-links{display:flex;gap:54px}.foot-links b{color:#fff;display:block;margin-bottom:12px}
+.foot-links a{display:block;margin-bottom:9px;font-size:14.5px}.foot-links a:hover{color:#ffb38a}
+.legal{border-top:1px solid rgba(255,255,255,.14);margin-top:38px;padding-top:22px;font-size:13px;display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
+
+/* speed, accuracy, reviews */
+.speed-strip{background:var(--navy);color:#fff}
+.speed-strip .wrap{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;padding-top:30px;padding-bottom:30px}
+.speed-item{display:flex;gap:14px;align-items:flex-start}
+.speed-item .ic{width:46px;height:46px;flex:0 0 46px;border-radius:14px;background:rgba(255,98,0,.18);display:grid;place-items:center;font-size:22px}
+.speed-item b{display:block;font-size:16.5px;margin-bottom:4px}
+.speed-item span{color:#c7d0e8;font-size:13.5px;line-height:1.5;display:block}
+.stars{color:#FF6200;letter-spacing:2px;font-size:17px;white-space:nowrap}
+.stars .dim{color:#d8deeb}
+.demo-tag{display:inline-flex;padding:4px 9px;border-radius:999px;background:#fff1e6;color:#c24a00;font-size:11px;font-weight:900;letter-spacing:.08em;text-transform:uppercase}
+.rating-summary{display:grid;grid-template-columns:.85fr 1.15fr;gap:22px;align-items:stretch;margin-bottom:22px}
+.rating-big{background:linear-gradient(150deg,var(--navy),#0d2560);color:#fff;border-radius:26px;padding:34px;text-align:center}
+.rating-big .score{font-size:68px;font-weight:900;letter-spacing:-.05em;line-height:1}
+.rating-big p{color:#c7d0e8;line-height:1.6}
+.bars{background:#fff;border:1px solid var(--line);border-radius:26px;padding:30px}
+.bar-row{display:grid;grid-template-columns:44px 1fr 46px;gap:12px;align-items:center;margin:11px 0;font-size:14px;font-weight:700;color:var(--navy)}
+.bar{height:10px;background:#edf0f7;border-radius:999px;overflow:hidden}.bar i{display:block;height:100%;background:var(--orange);border-radius:999px}
+.review-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+.review-card{background:#fff;border:1px solid var(--line);border-radius:22px;padding:26px;display:flex;flex-direction:column;gap:13px}
+.review-card p{margin:0;color:#34405e;line-height:1.65;font-size:15.5px;flex:1}
+.review-meta{display:flex;align-items:center;gap:12px}
+.avatar{width:44px;height:44px;border-radius:50%;background:var(--navy);color:#fff;display:grid;place-items:center;font-weight:900}
+.review-meta b{color:var(--navy);display:block}.review-meta small{color:var(--muted)}
+.verified{display:inline-flex;align-items:center;gap:6px;background:#e6f6ef;color:var(--green);font-size:12px;font-weight:900;padding:6px 10px;border-radius:999px;width:fit-content}
+.review-form{max-width:760px;margin:34px auto 0;background:#fff;border:1px solid var(--line);border-radius:26px;padding:32px;box-shadow:0 24px 54px rgba(6,19,53,.08)}
+.star-input{display:flex;gap:6px;margin:6px 0 16px}
+.star-input button{border:0;background:transparent;font-size:36px;line-height:1;cursor:pointer;color:#d8deeb;padding:2px}
+.star-input button.on{color:#FF6200}
+.courier-rating{margin-top:18px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);border-radius:18px;padding:18px}
+@media(max-width:920px){.speed-strip .wrap{grid-template-columns:1fr 1fr}.rating-summary,.review-grid{grid-template-columns:1fr}}
+@media(max-width:560px){.speed-strip .wrap{grid-template-columns:1fr}}
+@media(max-width:920px){.hero-grid,.booking-inner,.courier{grid-template-columns:1fr}.grid3,.grid4,.city-grid{grid-template-columns:1fr 1fr}.nav nav{display:none}.quote{position:static}.courier{padding:34px 24px}}
+@media(max-width:560px){.grid3,.grid4,.city-grid,.two{grid-template-columns:1fr}.tabs{grid-template-columns:1fr 1fr}.booking-inner{padding:20px}.map{height:280px}.nav .btn-ghost{display:none}section{padding:56px 0}.price-table th,.price-table td{padding:13px 12px;font-size:13.5px}}
+</style>
+</head>
+<body>
+<div class="demo-bar"><b>Private demo</b> &nbsp;Simulated booking and payments only. No live charges, no real couriers dispatched yet.</div>
+<header><div class="wrap nav">
+  <a class="logo" href="#top" aria-label="HandOff home">
+    <svg width="44" height="44" viewBox="0 0 64 64" role="img" aria-label="HandOff folded H logo"><path d="M8 6h15l7 18-7 6H8z" fill="#FF6200"/><path d="M56 6H41l-7 18 7 6h15z" fill="#c24a00"/><path d="M8 58h15l7-18-7-6H8z" fill="#FF8a3d"/><path d="M56 58H41l-7-18 7-6h15z" fill="#FF6200"/><path d="M18 32h22m0 0-7-7m7 7-7 7" stroke="#061335" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M46 32H24" stroke="#fff" stroke-width="2.4" stroke-linecap="round" opacity=".0"/></svg>
+    <span class="wordmark">Hand<span>Off</span></span>
+  </a>
+  <nav><a href="#book">Book</a><a href="#reviews">Reviews</a><a href="#how">How it works</a><a href="#pricing">Pricing</a><a href="#cities">Cities</a><a href="#courier">Drive</a><a href="#faq">FAQ</a></nav>
+  <div class="spacer"></div>
+  <a class="btn btn-ghost" href="#cities">Request your city</a>
+  <a class="btn btn-orange" href="#book">Book a HandOff</a>
+</div></header>
+
+<main id="top">
+<div class="hero"><div class="wrap hero-grid">
+  <div>
+    <span class="eyebrow"><i></i> Location based &middot; Launching city by city</span>
+    <h1>Hand it off.<br><em>We handle</em> the rest.</h1>
+    <p class="lede">Send it across town, have it picked up, return it, or swap it even. One flat price by distance, a PIN at every handoff, photo proof at your door. Wherever you are, HandOff starts with your location.</p>
+    <div class="city-row">
+      <label for="citySelect">Your city</label>
+      <select id="citySelect" aria-label="Choose your city">
+        <option value="Kansas City" data-status="live" selected>Kansas City</option>
+        <option value="St Louis" data-status="live">St Louis</option>
+        <option value="Dallas" data-status="live">Dallas</option>
+        <option value="Atlanta" data-status="live">Atlanta</option>
+        <option value="Chicago" data-status="live">Chicago</option>
+        <option value="Denver" data-status="launching">Denver — launching</option>
+        <option value="Phoenix" data-status="waitlist">Phoenix — waitlist</option>
+        <option value="__request" data-status="request">Request your city…</option>
+      </select>
+      <span class="pill pill-live" id="cityPill">Live in Kansas City</span>
+    </div>
+    <div class="hero-cta">
+      <a class="btn btn-orange" href="#book" style="padding:16px 28px;font-size:16px">Get my price</a>
+      <a class="btn btn-ghost" href="#how" style="padding:16px 28px;font-size:16px">How it works</a>
+    </div>
+    <div class="trust-row">
+      <div><b>Flat by distance</b>No surge, ever</div>
+      <div><b>PIN + photo proof</b>Every handoff</div>
+      <div><b>100% of tips</b>Go to your courier</div>
+      <div><b><span class="stars" aria-label="Demo sample rating">★★★★★</span></b><span id="heroRating">Demo sample reviews in Kansas City</span></div>
+    </div>
+  </div>
+  <div class="map-card" aria-label="Simulated live map preview">
+    <div class="map">
+      <svg viewBox="0 0 600 340" preserveAspectRatio="none" aria-hidden="true">
+        <rect width="600" height="340" fill="#edf2e9"/>
+        <path d="M0 250 C140 210 220 290 360 240 S540 180 600 210 L600 340 L0 340Z" fill="#dcead9"/>
+        <path d="M-20 90 C150 130 300 40 620 110" stroke="#bcd7f2" stroke-width="26" fill="none" stroke-linecap="round"/>
+        <g stroke="#ffffff" stroke-width="13" stroke-linecap="round"><path d="M40 0 L120 340"/><path d="M220 0 L260 340"/><path d="M420 0 L390 340"/><path d="M0 120 L600 90"/><path d="M0 230 L600 260"/></g>
+        <g stroke="#f3d9a4" stroke-width="5" stroke-linecap="round"><path d="M40 0 L120 340"/><path d="M0 120 L600 90"/></g>
+        <path id="routePath" d="M118 222 C220 150 330 190 478 92" stroke="#FF6200" stroke-width="5" fill="none" stroke-linecap="round" stroke-dasharray="2 11"/>
+      </svg>
+      <div class="map-chip chip-a"><b id="mapCity">Kansas City</b><span id="mapStatus">Couriers nearby · simulated</span></div>
+      <div class="pin pin-pickup"><span>P</span></div>
+      <div class="pin pin-drop"><span>D</span></div>
+      <div class="courier-dot" aria-hidden="true">🛵</div>
+      <div class="map-chip chip-b"><b>Photo proof + PIN</b><span>Sent to sender</span></div>
+    </div>
+    <div class="map-foot">
+      <div><b id="routeLabel">Pickup → Drop-off</b><small id="routeSub">7.2 road miles · simulated route</small></div>
+      <div class="eta" id="etaLabel">~24 min</div>
+    </div>
+  </div>
+</div></div>
+
+
+<section class="speed-strip" id="speed" style="padding:0" aria-label="Speed and accuracy">
+  <div class="wrap">
+    <div class="speed-item"><div class="ic">⚡</div><div><b>Fast pickup</b><span>Nearby couriers get the offer first, based on your location. Demo flow, simulated dispatch.</span></div></div>
+    <div class="speed-item"><div class="ic">⏱️</div><div><b>Live ETA</b><span>Road miles and arrival time up front, updated with GPS as your courier moves.</span></div></div>
+    <div class="speed-item"><div class="ic">🎯</div><div><b>Right item, right person</b><span>PIN-verified pickup and delivery, so the handoff only completes with the right people.</span></div></div>
+    <div class="speed-item"><div class="ic">📸</div><div><b>Photo proof</b><span>Pickup and drop-off photos sent privately to the sender on every HandOff.</span></div></div>
+  </div>
+</section>
+
+<section id="book"><div class="wrap">
+  <div class="sec-head"><div class="kicker">Book in under a minute</div><h2>What are we handing off?</h2><p>Pick a mode, set the distance, see the exact flat price before you commit. The price you see is the price you pay, plus any tip you choose.</p></div>
+  <div class="booking"><div class="booking-inner">
+    <form id="bookForm" novalidate>
+      <div class="tabs" role="tablist" aria-label="HandOff mode">
+        <button type="button" class="tab active" data-mode="Send">Send</button>
+        <button type="button" class="tab" data-mode="Pick up">Pick up</button>
+        <button type="button" class="tab" data-mode="Return">Return</button>
+        <button type="button" class="tab" data-mode="Exchange">Exchange</button>
+      </div>
+      <div class="field"><label for="pickup">Pickup address</label><input id="pickup" type="text" placeholder="Start typing an address…" autocomplete="off" value="1200 Main St"><span class="hint">Demo address field. Real address validation connects at launch.</span></div>
+      <div class="field"><label for="dropoff">Drop-off address</label><input id="dropoff" type="text" placeholder="Where is it going?" autocomplete="off" value="4500 Broadway Blvd"></div>
+      <div class="two">
+        <div class="field"><label for="when">When</label><select id="when"><option>Now</option><option>Schedule for later</option></select></div>
+        <div class="field"><label for="item">Item</label><input id="item" type="text" placeholder="Keys, documents, a gift…" value="Sealed package"></div>
+      </div>
+      <div class="field">
+        <label for="miles">Road miles <span class="hint">— drag or type. Try 7.2</span></label>
+        <input id="milesRange" type="range" min="0.5" max="35" step="0.1" value="7.2" aria-label="Road miles slider">
+        <div class="miles-line"><span>0.5 mi</span><span>Flat tiers to 30 mi</span><span>35 mi</span></div>
+      </div>
+      <div class="two">
+        <div class="field"><label for="miles">Miles</label><input id="miles" type="number" min="0" step="0.1" value="7.2"></div>
+        <div class="field"><label for="size">Size</label><select id="size"><option>Envelope / small</option><option>Medium box</option><option>Large / bulky</option></select></div>
+      </div>
+      <div class="field"><label for="notes">Courier instructions <span class="hint">(optional)</span></label><textarea id="notes" rows="2" placeholder="Gate code, meet at front desk, fragile…"></textarea></div>
+      <button class="btn btn-orange" type="submit" style="width:100%;padding:16px;font-size:16px" id="bookBtn">Book this HandOff — demo</button>
+      <div class="success" id="bookSuccess" role="status"></div>
+      <p class="qnote" style="margin-top:12px">Demo only. Submitting here creates nothing real, charges nothing, and dispatches no courier. Separate payer, pickup contact, and recipient details are collected in the full booking flow at launch.</p>
+    </form>
+    <aside class="quote" aria-live="polite">
+      <h3>Your flat price</h3>
+      <div class="sub" id="quoteSub">Send · Kansas City · 7.2 mi</div>
+      <div class="qrow"><span>Courier pay</span><b id="qPay">$11.00</b></div>
+      <div class="qrow"><span>HandOff fee</span><b id="qFee">$3.49</b></div>
+      <div class="qrow"><span>Tip <em style="font-style:normal;color:var(--green);font-weight:700">100% to courier</em></span><b id="qTip">$0.00</b></div>
+      <div class="tip-row" aria-label="Add a tip">
+        <button type="button" class="tip active" data-tip="0">No tip</button>
+        <button type="button" class="tip" data-tip="300">$3</button>
+        <button type="button" class="tip" data-tip="500">$5</button>
+        <button type="button" class="tip" data-tip="1000">$10</button>
+      </div>
+      <div class="qtotal"><span>Total</span><b id="qTotal">$14.49</b></div>
+      <p class="qnote" id="qNote">Before tip: <b>$14.49</b>. Flat tier pricing, no surge, no percentage surprises.</p>
+      <div class="alert" id="overAlert"><b>Over 30 miles needs approval.</b><br>Longer HandOffs are quoted and approved case by case so the courier is paid fairly. Request approval in the full flow at launch.</div>
+    </aside>
+  </div></div>
+</div></section>
+
+<section id="how" class="soft"><div class="wrap">
+  <div class="sec-head"><div class="kicker">How it works</div><h2>Four ways to hand it off</h2><p>One account, one flat price, the same verified handoff every time, in every city HandOff serves.</p></div>
+  <div class="grid4">
+    <div class="card"><div class="icon">📦</div><span class="step-num">SEND</span><h3>Send it across town</h3><p>Keys, documents, a gift, the thing you left behind. Book it, watch it move, get photo proof when it lands.</p></div>
+    <div class="card"><div class="icon">🛍️</div><span class="step-num">PICK UP</span><h3>We pick it up for you</h3><p>Already bought it somewhere? A courier collects it with your pickup PIN and brings it straight to you.</p></div>
+    <div class="card"><div class="icon">↩️</div><span class="step-num">RETURN</span><h3>Returns without the trip</h3><p>Hand the return to a courier instead of driving it back yourself. Eligibility is verified store by store, no partnership assumed.</p></div>
+    <div class="card"><div class="icon">🔁</div><span class="step-num">EXCHANGE</span><h3>Even swap, approved by photo</h3><p>Swapping one item for another? You approve the swap photo before the courier completes the exchange and redelivers.</p></div>
+  </div>
+  <div class="grid3" style="margin-top:20px">
+    <div class="card"><span class="step-num">STEP 1</span><h3>Book and pay flat</h3><p>Enter pickup and drop-off, see the exact tier price, add a tip if you like. Changes need your approval before any requote.</p></div>
+    <div class="card"><span class="step-num">STEP 2</span><h3>Courier accepts, GPS on</h3><p>One courier accepts atomically, so your job is never double-booked. Track live, with a private guest tracking link for the recipient.</p></div>
+    <div class="card"><span class="step-num">STEP 3</span><h3>PIN, photo, receipt</h3><p>Pickup and delivery are confirmed by PIN. Photo proof goes to the sender, and your receipt stays private.</p></div>
+  </div>
+</div></section>
+
+<section id="pricing"><div class="wrap">
+  <div class="sec-head"><div class="kicker">Pricing</div><h2>Flat by distance. That is it.</h2><p>Every tier shows exactly what the courier earns and what HandOff charges. Tips are optional and go 100% to the courier.</p></div>
+  <div style="overflow-x:auto"><table class="price-table" aria-label="HandOff flat pricing tiers">
+    <thead><tr><th>Road miles</th><th>Courier pay</th><th>HandOff fee</th><th>Your total before tip</th></tr></thead>
+    <tbody id="priceBody"></tbody>
+  </table></div>
+  <p class="qnote" style="text-align:center;margin-top:16px">Example: a 7.2 mile HandOff is $11.00 courier pay + $3.49 HandOff fee = <b>$14.49 before tip</b>. Over 30 miles is quoted with approval. Same tiers in every HandOff city.</p>
+</div></section>
+
+<section class="soft"><div class="wrap">
+  <div class="sec-head"><div class="kicker">Trust and safety</div><h2>Verified at every handoff</h2><p>HandOff is built so you always know who has your item, where it is, and when it changed hands.</p></div>
+  <div class="grid4">
+    <div class="card"><div class="icon">🔢</div><h3>PIN-verified</h3><p>A pickup PIN releases your item, a recipient PIN completes delivery. No PIN, no handoff.</p></div>
+    <div class="card"><div class="icon">📸</div><h3>Photo proof</h3><p>Couriers capture proof photos at pickup and drop-off, sent privately to the sender.</p></div>
+    <div class="card"><div class="icon">📍</div><h3>Live GPS</h3><p>Follow your courier on the map, with store arrival alerts and an expiring guest tracking link.</p></div>
+    <div class="card"><div class="icon">🧾</div><h3>Private receipts</h3><p>Receipts, photos, and job details stay between you, your courier, and HandOff support. Disputes are handled in-app.</p></div>
+  </div>
+</div></section>
+
+
+<section id="reviews"><div class="wrap">
+  <div class="sec-head"><div class="kicker">Customer satisfaction</div><h2>Fast. Accurate. <span style="color:var(--orange)">Rated after every HandOff.</span></h2>
+  <p>Speed means nothing if the wrong item lands with the wrong person. HandOff is built around live ETA, PIN verification, and photo proof, then rated by the customer after delivery.</p>
+  <p style="margin-top:14px"><span class="demo-tag">Demo sample reviews</span></p>
+  <p class="qnote" style="margin-top:10px">HandOff has no real customers yet. Every rating, review, and stat in this section is a labeled sample showing how reviews will work at launch. Nothing here is a real customer claim.</p></div>
+
+  <div class="rating-summary">
+    <div class="rating-big">
+      <span class="demo-tag">Sample only</span>
+      <div class="score" id="ratingScore">4.9</div>
+      <div class="stars" id="ratingStars" style="font-size:24px">★★★★★</div>
+      <p id="ratingCount">Sample rating for Kansas City</p>
+      <p style="font-size:13.5px">At launch this becomes the real average from verified, completed HandOffs in your city.</p>
+    </div>
+    <div class="bars" aria-label="Sample rating breakdown">
+      <h3 style="margin:0 0 8px;color:var(--navy)">What customers will rate</h3>
+      <div class="bar-row"><span>Speed</span><div class="bar"><i id="barSpeed" style="width:96%"></i></div><span id="barSpeedVal">4.8</span></div>
+      <div class="bar-row"><span>Accuracy</span><div class="bar"><i id="barAccuracy" style="width:98%"></i></div><span id="barAccuracyVal">4.9</span></div>
+      <div class="bar-row"><span>Care</span><div class="bar"><i id="barCare" style="width:94%"></i></div><span id="barCareVal">4.7</span></div>
+      <div class="bar-row"><span>Comms</span><div class="bar"><i id="barComms" style="width:92%"></i></div><span id="barCommsVal">4.6</span></div>
+      <p class="qnote">Demo sample breakdown. Real scores will only come from completed jobs with PIN and photo proof, so a review is tied to a verified delivery.</p>
+      <span class="verified">✓ Verified delivery badge at launch</span>
+    </div>
+  </div>
+
+  <div class="review-grid" id="reviewGrid" aria-live="polite"></div>
+
+  <form class="review-form" id="reviewForm">
+    <span class="demo-tag">Demo review form</span>
+    <h3 style="margin:12px 0 6px;color:var(--navy);font-size:24px">Rate your HandOff</h3>
+    <p class="qnote" style="margin:0 0 18px">Try the review flow. This is client-side demo only: nothing is submitted, stored, or published. At launch, only the customer on a completed, verified delivery can review that courier.</p>
+    <div class="field"><label>Your rating</label>
+      <div class="star-input" id="starInput" role="radiogroup" aria-label="Choose a star rating">
+        <button type="button" data-stars="1" aria-label="1 star">★</button><button type="button" data-stars="2" aria-label="2 stars">★</button><button type="button" data-stars="3" aria-label="3 stars">★</button><button type="button" data-stars="4" aria-label="4 stars">★</button><button type="button" data-stars="5" aria-label="5 stars">★</button>
+      </div>
+    </div>
+    <div class="two">
+      <div class="field"><label for="rName">Name shown</label><input id="rName" type="text" placeholder="First name + last initial" maxlength="40"></div>
+      <div class="field"><label for="rMode">HandOff type</label><select id="rMode"><option>Send</option><option>Pick up</option><option>Return</option><option>Exchange</option></select></div>
+    </div>
+    <div class="field"><label for="rText">Your review</label><textarea id="rText" rows="3" maxlength="320" placeholder="Was it fast? Accurate? Did the PIN and photo proof give you confidence?"></textarea></div>
+    <button class="btn btn-orange" type="submit" style="width:100%;padding:15px">Post demo review</button>
+    <div class="success" id="reviewSuccess" role="status"></div>
+  </form>
+</div></section>
+
+<section id="cities"><div class="wrap">
+  <div class="sec-head"><div class="kicker">Cities</div><h2>Based on your location, anywhere</h2><p>HandOff launches where couriers and customers are ready, then grows city by city. Not live near you yet? Tell us where to go next.</p></div>
+  <div class="city-grid" id="cityGrid"></div>
+  <form id="waitForm" style="max-width:640px;margin:36px auto 0;background:#fff;border:1px solid var(--line);border-radius:22px;padding:28px">
+    <h3 style="margin:0 0 6px;color:var(--navy)">Request HandOff in your city</h3>
+    <p class="qnote" style="margin:0 0 18px">Demo form. Nothing is submitted or stored yet. At launch this joins the real waitlist for your city.</p>
+    <div class="two">
+      <div class="field"><label for="wCity">City</label><input id="wCity" type="text" placeholder="Your city" required></div>
+      <div class="field"><label for="wEmail">Email</label><input id="wEmail" type="email" placeholder="you@example.com" required></div>
+    </div>
+    <button class="btn btn-navy" type="submit" style="width:100%;padding:15px">Join the waitlist — demo</button>
+    <div class="success" id="waitSuccess" role="status"></div>
+  </form>
+</div></section>
+
+<section id="courier" style="padding-top:0"><div class="wrap">
+  <div class="courier">
+    <div>
+      <div class="kicker" style="color:#ffb38a;font-weight:900;letter-spacing:.14em;text-transform:uppercase;font-size:12.5px">Drive with HandOff</div>
+      <h2>Know the pay before you accept.</h2>
+      <p>Every offer shows the full courier pay up front, tips are 100% yours, and acceptance is atomic so a job is yours alone once you take it. Drive in your city, on your schedule.</p>
+      <div class="hero-cta"><a class="btn btn-orange" href="#cities" style="padding:15px 26px">Apply to drive — demo</a></div>
+      <p style="font-size:13.5px;color:#93a3c9">Demo only. Courier identity, insurance, and background checks are part of real onboarding at launch.</p>
+      <div class="courier-rating"><span class="demo-tag">Demo sample</span><div style="margin-top:10px"><span class="stars">★★★★★</span> <b id="courierRating">4.9 courier rating in Kansas City</b></div><p style="font-size:14px;margin:8px 0 0">Sample only. At launch, courier ratings come from verified completed deliveries: speed, accuracy, care, and communication.</p></div>
+    </div>
+    <div class="earn" aria-label="Courier pay by distance">
+      <div class="row"><span>Up to 3 mi</span><b>$6.00</b></div>
+      <div class="row"><span>Up to 8 mi</span><b>$11.00</b></div>
+      <div class="row"><span>Up to 15 mi</span><b>$19.00</b></div>
+      <div class="row"><span>Up to 30 mi</span><b>$37.00</b></div>
+      <div class="row" style="border:0"><span>Tips</span><b>100% yours</b></div>
+    </div>
+  </div>
+</div></section>
+
+<section id="faq" class="soft"><div class="wrap">
+  <div class="sec-head"><div class="kicker">FAQ</div><h2>Questions, answered straight</h2></div>
+  <div class="faq">
+    <details><summary>Is HandOff only in Kansas City?</summary><p>No. HandOff is location based and launches city by city. Kansas City, St Louis, Dallas, Atlanta, and Chicago are shown live in this demo, Denver is launching, Phoenix is on the waitlist, and you can request your city above.</p></details>
+    <details><summary>How is the price set?</summary><p>Flat tiers by road miles, up to 30 miles. You see courier pay and the HandOff fee separately before you book. A 7.2 mile trip is $14.49 before tip. Over 30 miles needs approval and a custom quote.</p></details>
+    <details><summary>Does the courier get my tip?</summary><p>Yes, 100% of every tip goes to the courier. HandOff does not take a cut of tips.</p></details>
+    <details><summary>Can HandOff return or pick up from any store?</summary><p>Not automatically. Third-party pickup and return eligibility is verified store by store, and no retail partnership is claimed or assumed.</p></details>
+    <details><summary>What if a delivery fails or is refused?</summary><p>The courier follows a recovery flow: contact attempts, photo documentation, and return or redelivery as you approve. Disputes are opened and resolved through HandOff support.</p></details>
+    <details><summary>Are these reviews real?</summary><p>No. HandOff has no real customers yet, so every review, rating, and satisfaction stat on this page is a clearly labeled demo sample showing how the system will work. At launch, reviews will only come from customers on completed deliveries verified by PIN and photo proof.</p></details>
+    <details><summary>Is this site taking real bookings?</summary><p>Not yet. This is a private demo with simulated booking and payments. No live charges are made and no real courier is dispatched from this page.</p></details>
+  </div>
+</div></section>
+</main>
+
+<footer><div class="wrap">
+  <div class="foot">
+    <div>
+      <span class="wordmark">Hand<span>Off</span></span>
+      <small>Location-based courier service for sending, picking up, returning, and exchanging, with flat pricing and verified handoffs. Launching city by city.</small>
+    </div>
+    <div class="foot-links">
+      <div><b>Service</b><a href="#book">Book</a><a href="#pricing">Pricing</a><a href="#how">How it works</a><a href="#reviews">Reviews</a></div>
+      <div><b>Company</b><a href="#cities">Cities</a><a href="#courier">Drive</a><a href="#faq">FAQ</a></div>
+    </div>
+  </div>
+  <div class="legal"><span>© 2026 HandOff. Private demo, simulations labeled. No live charges.</span><span>Flat by distance · PIN + photo proof · Tips 100% to couriers</span></div>
+</div></footer>
+<script>
+// Exact HandOff tiers: [inclusive mile cap, courier pay cents, HandOff fee cents]
+const TIERS = [[3,600,299],[5,800,299],[8,1100,349],[10,1400,399],[15,1900,499],[20,2500,599],[25,3100,699],[30,3700,799]];
+const CITIES = [
+  {name:"Kansas City",status:"live",note:"Couriers onboarding across the metro."},
+  {name:"St Louis",status:"live",note:"City and county coverage by zone."},
+  {name:"Dallas",status:"live",note:"Metro zones opening in phases."},
+  {name:"Atlanta",status:"live",note:"Intown first, suburbs by demand."},
+  {name:"Chicago",status:"live",note:"Neighborhood zones across the city."},
+  {name:"Denver",status:"launching",note:"Launching soon. Join the list to be first."},
+  {name:"Phoenix",status:"waitlist",note:"On the waitlist. Demand decides the date."},
+  {name:"Your city",status:"request",note:"Request HandOff and help pick the next launch."}
+];
+let mode = "Send", tipCents = 0, city = "Kansas City";
+const $ = id => document.getElementById(id);
+const money = c => "$" + (c/100).toFixed(2);
+function quoteCents(miles){
+  for (const [cap,pay,fee] of TIERS){ if (miles <= cap) return {cap,pay,fee,total:pay+fee}; }
+  return null; // over 30 mi: approval needed
+}
+function renderQuote(){
+  const miles = parseFloat($("miles").value) || 0;
+  const q = quoteCents(miles);
+  $("quoteSub").textContent = mode + " · " + city + " · " + miles.toFixed(1) + " mi";
+  $("routeSub").textContent = miles.toFixed(1) + " road miles · simulated route";
+  $("etaLabel").textContent = "~" + Math.max(8, Math.round(miles*3.3)) + " min";
+  document.querySelectorAll("#priceBody tr").forEach(tr=>{
+    tr.classList.toggle("highlight-row", !!q && Number(tr.dataset.cap) === q.cap);
+  });
+  if (!q){
+    $("qPay").textContent = "—"; $("qFee").textContent = "—";
+    $("qTip").textContent = money(tipCents); $("qTotal").textContent = "Approval";
+    $("qNote").innerHTML = "Over 30 miles is quoted with approval before booking.";
+    $("overAlert").classList.add("show"); $("bookBtn").disabled = true;
+    $("bookBtn").textContent = "Approval needed over 30 mi";
+    return;
+  }
+  $("overAlert").classList.remove("show"); $("bookBtn").disabled = false;
+  $("bookBtn").textContent = "Book this HandOff — demo";
+  $("qPay").textContent = money(q.pay); $("qFee").textContent = money(q.fee);
+  $("qTip").textContent = money(tipCents); $("qTotal").textContent = money(q.total + tipCents);
+  $("qNote").innerHTML = "Before tip: <b>" + money(q.total) + "</b> · up to " + q.cap + " mi tier. Flat pricing, no surge.";
+}
+// pricing table
+$("priceBody").innerHTML = TIERS.map(([cap,pay,fee],i)=>{
+  const from = i===0 ? "Up to 3" : (TIERS[i-1][0] + " – " + cap);
+  return '<tr data-cap="'+cap+'"><td>'+from+' mi</td><td>'+money(pay)+'</td><td>'+money(fee)+'</td><td class="total">'+money(pay+fee)+'</td></tr>';
+}).join("");
+// city cards
+const pillFor = s => s==="live" ? '<span class="pill pill-live">Live</span>' : s==="launching" ? '<span class="pill pill-soon">Launching</span>' : s==="waitlist" ? '<span class="pill pill-wait">Waitlist</span>' : '<span class="pill pill-soon">Request</span>';
+$("cityGrid").innerHTML = CITIES.map(c=>'<div class="city-card"><b>'+c.name+'</b>'+pillFor(c.status)+'<p>'+c.note+'</p></div>').join("");
+// interactions
+document.querySelectorAll(".tab").forEach(t=>t.addEventListener("click",()=>{
+  document.querySelectorAll(".tab").forEach(x=>x.classList.remove("active"));
+  t.classList.add("active"); mode = t.dataset.mode;
+  $("routeLabel").textContent = mode==="Send" ? "Pickup → Drop-off" : mode==="Pick up" ? "Store / seller → You" : mode==="Return" ? "You → Return point" : "Swap out → Swap in";
+  renderQuote();
+}));
+document.querySelectorAll(".tip").forEach(t=>t.addEventListener("click",()=>{
+  document.querySelectorAll(".tip").forEach(x=>x.classList.remove("active"));
+  t.classList.add("active"); tipCents = Number(t.dataset.tip); renderQuote();
+}));
+$("milesRange").addEventListener("input",e=>{ $("miles").value = e.target.value; renderQuote(); });
+$("miles").addEventListener("input",e=>{ $("milesRange").value = Math.min(35, parseFloat(e.target.value)||0); renderQuote(); });
+$("citySelect").addEventListener("change",e=>{
+  const opt = e.target.selectedOptions[0], status = opt.dataset.status;
+  if (status === "request"){ document.getElementById("cities").scrollIntoView({behavior:"smooth"}); $("wCity").focus(); return; }
+  city = opt.value; $("mapCity").textContent = city;
+  const pill = $("cityPill");
+  if (status==="live"){ pill.className="pill pill-live"; pill.textContent="Live in "+city; $("mapStatus").textContent="Couriers nearby · simulated"; }
+  if (status==="launching"){ pill.className="pill pill-soon"; pill.textContent=city+" launching soon"; $("mapStatus").textContent="Launching soon · join the list"; }
+  if (status==="waitlist"){ pill.className="pill pill-wait"; pill.textContent=city+" waitlist open"; $("mapStatus").textContent="Waitlist open · demand decides launch"; }
+  renderReviews();
+  renderQuote();
+});
+$("bookForm").addEventListener("submit",e=>{
+  e.preventDefault();
+  const miles = parseFloat($("miles").value)||0, q = quoteCents(miles);
+  if (!q) return;
+  const s = $("bookSuccess"); s.classList.add("show");
+  s.innerHTML = "<b>Demo booking simulated.</b> " + mode + " in " + city + ", " + miles.toFixed(1) + " mi, " + money(q.total+tipCents) + " total" + (tipCents? " including "+money(tipCents)+" tip, 100% to courier":"") + ". No charge was made and no courier was dispatched.";
+});
+$("waitForm").addEventListener("submit",e=>{
+  e.preventDefault();
+  const s = $("waitSuccess"); s.classList.add("show");
+  s.innerHTML = "<b>Demo only.</b> " + ($("wCity").value||"Your city") + " would join the HandOff waitlist at launch. Nothing was submitted or stored.";
+});
+renderQuote();
+
+// Demo sample reviews only. HandOff has no real customers yet; these show the launch review system.
+const SAMPLE_RATINGS = {
+  "Kansas City":{score:4.9,speed:4.8,accuracy:4.9,care:4.7,comms:4.6},
+  "St Louis":{score:4.8,speed:4.7,accuracy:4.9,care:4.6,comms:4.5},
+  "Dallas":{score:4.9,speed:4.9,accuracy:4.8,care:4.7,comms:4.6},
+  "Atlanta":{score:4.8,speed:4.6,accuracy:4.9,care:4.8,comms:4.5},
+  "Chicago":{score:4.7,speed:4.6,accuracy:4.8,care:4.6,comms:4.4},
+  "Denver":{score:0,speed:0,accuracy:0,care:0,comms:0},
+  "Phoenix":{score:0,speed:0,accuracy:0,care:0,comms:0}
+};
+const SAMPLE_REVIEWS = [
+  {name:"Maya R.",mode:"Send",stars:5,text:"Sample review: booked in under a minute, watched the courier the whole way, and the PIN plus photo proof meant I knew it landed with the right person."},
+  {name:"Jordan T.",mode:"Pick up",stars:5,text:"Sample review: fast pickup, live ETA that actually matched, and the item arrived exactly as described. That accuracy is the whole point."},
+  {name:"Priya S.",mode:"Exchange",stars:5,text:"Sample review: I approved the swap photo before the exchange finished. No guessing, no wrong item, no extra trip across town."}
+];
+const starText = n => "★".repeat(n) + '<span class="dim">' + "★".repeat(5-n) + "</span>";
+function renderReviews(){
+  const r = SAMPLE_RATINGS[city] || SAMPLE_RATINGS["Kansas City"];
+  const hasSample = r.score > 0;
+  $("ratingScore").textContent = hasSample ? r.score.toFixed(1) : "New";
+  $("ratingStars").innerHTML = hasSample ? starText(Math.round(r.score)) : '<span class="dim">★★★★★</span>';
+  $("ratingCount").textContent = hasSample ? ("Sample rating for " + city + " · demo only") : (city + " has no sample rating yet · reviews start with real verified deliveries");
+  $("heroRating").textContent = hasSample ? ("Demo sample reviews in " + city) : ("Reviews open at launch in " + city);
+  $("courierRating").textContent = hasSample ? (r.score.toFixed(1) + " courier rating in " + city) : ("Courier ratings open at launch in " + city);
+  [["Speed",r.speed],["Accuracy",r.accuracy],["Care",r.care],["Comms",r.comms]].forEach(([k,v])=>{
+    $("bar"+k).style.width = (v/5*100) + "%";
+    $("bar"+k+"Val").textContent = v ? v.toFixed(1) : "—";
+  });
+  $("reviewGrid").innerHTML = SAMPLE_REVIEWS.map(x =>
+    '<article class="review-card"><div style="display:flex;justify-content:space-between;gap:10px;align-items:center"><span class="stars">'+starText(x.stars)+'</span><span class="demo-tag">Sample</span></div>' +
+    '<p>“'+x.text+'”</p><span class="verified">✓ Verified delivery · demo badge</span>' +
+    '<div class="review-meta"><div class="avatar">'+x.name[0]+'</div><div><b>'+x.name+'</b><small>'+x.mode+' · '+city+' · sample review</small></div></div></article>'
+  ).join("");
+}
+let reviewStars = 5;
+function paintStars(){ document.querySelectorAll("#starInput button").forEach(b=>b.classList.toggle("on", Number(b.dataset.stars) <= reviewStars)); }
+document.querySelectorAll("#starInput button").forEach(b=>b.addEventListener("click",()=>{ reviewStars = Number(b.dataset.stars); paintStars(); }));
+paintStars();
+$("reviewForm").addEventListener("submit",e=>{
+  e.preventDefault();
+  const name = ($("rName").value.trim() || "Demo customer").slice(0,40);
+  const text = ($("rText").value.trim() || "Fast, accurate, and verified at the door.").slice(0,320);
+  const esc = t => t.replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+  const card = document.createElement("article");
+  card.className = "review-card";
+  card.innerHTML = '<div style="display:flex;justify-content:space-between;gap:10px;align-items:center"><span class="stars">'+starText(reviewStars)+'</span><span class="demo-tag">Your demo review</span></div><p>“'+esc(text)+'”</p><span class="verified">✓ Verified delivery · demo badge</span><div class="review-meta"><div class="avatar">'+esc(name[0].toUpperCase())+'</div><div><b>'+esc(name)+'</b><small>'+esc($("rMode").value)+' · '+esc(city)+' · not published</small></div></div>';
+  $("reviewGrid").prepend(card);
+  const s = $("reviewSuccess"); s.classList.add("show");
+  s.innerHTML = "<b>Demo review added above.</b> Nothing was submitted, stored, or published. At launch this posts only after a verified completed delivery.";
+});
+renderReviews();
+</script>
+</body>
+</html>
