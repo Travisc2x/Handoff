@@ -137,3 +137,9 @@ never into chat, email, or this repository.
       handoff, payment dispute).
 - [ ] **Travis final approval** to deploy production and, separately, to
       switch Stripe to live mode.
+
+- [ ] Courier profile photos are real, consented headshots in private
+      storage; public profile shows first name + last initial, car
+      make/model/color, and partial plate only. Full plate and phone are
+      never public. ID, insurance, and background badges show only after
+      the real checks pass, with recheck cadence.

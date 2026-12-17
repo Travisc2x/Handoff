@@ -26,6 +26,10 @@ deployed into a LeapX property.
   correct PIN is entered.
 - **Photo proof** at pickup and drop off.
 - **Live tracking** of the courier while a job is in progress.
+- **Courier profiles for good faith**: picture, first name + last initial,
+  rating, and the car they are driving (make/model/color, partial plate)
+  shown in booking, My HandOffs, tracking, and the courier dashboard.
+  Demo sample couriers are labeled; no real drivers yet.
 - **Reviews** after a completed job, and a **waitlist** for cities that have
   not launched yet.
 - **City by city launch**: service is offered per city as courier supply,

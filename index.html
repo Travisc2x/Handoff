@@ -313,6 +313,18 @@ textarea{min-height:auto}
 .empty{border:1.5px dashed var(--line);border-radius:22px;padding:34px;text-align:center;color:var(--muted);background:#fff}
 .source-note{font-size:12.5px;color:var(--muted);font-weight:700;margin-top:10px}
 @media(max-width:920px){.job-grid,.offer-grid,.split{grid-template-columns:1fr}.steps{flex-direction:column}}
+/* Courier profiles: picture, name, car — good faith */
+.courier-card{display:flex;gap:14px;align-items:flex-start;background:var(--soft);border:1px solid var(--line);border-radius:20px;padding:16px;margin:14px 0;text-align:left}
+.courier-photo{width:62px;height:62px;flex:0 0 62px;border-radius:50%;background:linear-gradient(145deg,var(--orange),#c24a00);color:#fff;display:grid;place-items:center;font-weight:900;font-size:22px;letter-spacing:.02em;box-shadow:0 8px 20px rgba(255,98,0,.30)}
+.courier-card h4{margin:0;color:var(--navy);font-size:17px}
+.courier-card p{margin:3px 0;color:var(--muted);font-size:13.5px;line-height:1.5}
+.courier-car{font-weight:900;color:var(--navy)!important}
+.verify-badges{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.verify-badges span{background:#e6f6ef;color:var(--green);border-radius:999px;padding:4px 9px;font-size:11px;font-weight:900}
+.verify-badges span.pending{background:#fff1e6;color:#c24a00}
+.courier-strip{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;margin-top:18px}
+.courier-strip .courier-card{margin:0;background:#fff}
+@media(max-width:700px){.courier-strip{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -473,6 +485,10 @@ textarea{min-height:auto}
   </div></div>
 </div></section>
 
+<section style="padding:0 0 10px"><div class="wrap">
+  <div class="app-head" style="margin-bottom:6px"><div><span class="demo-tag">Demo sample couriers</span><h2 style="font-size:34px">Know who is coming</h2><p>Every HandOff courier profile shows their picture, name, rating, and the car they are driving, so you know exactly who to look for. Sample profiles below, no real drivers yet. Full plate and phone are never shown.</p></div></div>
+  <div class="courier-strip" id="bookingCouriers" aria-live="polite"></div>
+</div></section>
 <section id="how" class="soft"><div class="wrap">
   <div class="sec-head"><div class="kicker">How it works</div><h2>Four ways to hand it off</h2><p>One account, one flat price, the same verified handoff every time, in every city HandOff serves.</p></div>
   <div class="grid4">
@@ -500,7 +516,7 @@ textarea{min-height:auto}
 <section class="soft"><div class="wrap">
   <div class="sec-head"><div class="kicker">Trust and safety</div><h2>Verified at every handoff</h2><p>HandOff is built so you always know who has your item, where it is, and when it changed hands.</p></div>
   <div class="grid4">
-    <div class="card"><div class="icon">🔢</div><h3>PIN-verified</h3><p>A pickup PIN releases your item, a recipient PIN completes delivery. No PIN, no handoff.</p></div>
+    <div class="card"><div class="icon">🔢</div><h3>Courier profile + PIN</h3><p>See your courier's picture, name, and car before they arrive. A pickup PIN releases your item, a recipient PIN completes delivery. No PIN, no handoff.</p></div>
     <div class="card"><div class="icon">📸</div><h3>Photo proof</h3><p>Couriers capture proof photos at pickup and drop-off, sent privately to the sender.</p></div>
     <div class="card"><div class="icon">📍</div><h3>Live GPS</h3><p>Follow your courier on the map, with store arrival alerts and an expiring guest tracking link.</p></div>
     <div class="card"><div class="icon">🧾</div><h3>Private receipts</h3><p>Receipts, photos, and job details stay between you, your courier, and HandOff support. Disputes are handled in-app.</p></div>
@@ -618,6 +634,7 @@ textarea{min-height:auto}
 
 <section id="courier-offers" class="soft"><div class="wrap">
   <div class="app-head"><div><span class="demo-tag">Courier dashboard demo</span><h2>Offers near you</h2><p>Demo offers with full pay and miles up front. Tips are 100% yours. Accepting is atomic: once a job is taken, it is gone for everyone else.</p></div></div>
+  <div id="myCourierProfile" aria-live="polite"></div>
   <div class="offer-grid" id="offersGrid" aria-live="polite"></div>
   <div class="success" id="offerMsg" role="status"></div>
   <div class="split" style="margin-top:34px" id="courier-onboarding">
@@ -630,7 +647,21 @@ textarea{min-height:auto}
         <div class="field"><label for="cCity">City</label><input id="cCity" type="text" placeholder="Kansas City" required></div>
         <div class="field"><label for="cVehicle">Vehicle</label><select id="cVehicle"><option>Car</option><option>SUV / truck</option><option>Motorcycle / scooter</option><option>Bike</option></select></div>
       </div>
-      <div class="field"><label for="cPhone">Phone</label><input id="cPhone" type="tel" placeholder="555 010 1234" required></div>
+      <div class="field"><label for="cPhoto">Profile picture <span class="hint">(customers see this for good faith; demo shows initials)</span></label><input id="cPhoto" type="file" accept="image/*"></div>
+      <div class="two">
+        <div class="field"><label for="cCarMake">Car make</label><input id="cCarMake" type="text" placeholder="Toyota" required></div>
+        <div class="field"><label for="cCarModel">Car model</label><input id="cCarModel" type="text" placeholder="Corolla" required></div>
+      </div>
+      <div class="two">
+        <div class="field"><label for="cCarColor">Car color</label><input id="cCarColor" type="text" placeholder="Silver" required></div>
+        <div class="field"><label for="cCarYear">Car year</label><input id="cCarYear" type="number" min="1990" max="2100" placeholder="2022"></div>
+      </div>
+      <div class="two">
+        <div class="field"><label for="cPlate">License plate <span class="hint">(customers see last 3 only)</span></label><input id="cPlate" type="text" placeholder="ABC1234" autocomplete="off" required></div>
+        <div class="field"><label for="cLanguages">Languages</label><input id="cLanguages" type="text" placeholder="English, Spanish"></div>
+      </div>
+      <div class="field"><label for="cInsurance">Insurance provider</label><input id="cInsurance" type="text" placeholder="Your insurer (verified at launch)"></div>
+      <div class="field"><label for="cPhone">Phone <span class="hint">(never shown publicly)</span></label><input id="cPhone" type="tel" placeholder="555 010 1234" required></div>
       <button class="btn btn-orange" type="submit" style="width:100%">Apply to drive — demo</button>
       <div class="success" id="courierSuccess" role="status"></div>
     </form>
@@ -650,6 +681,9 @@ textarea{min-height:auto}
     <tbody id="adminBody"></tbody>
   </table></div>
   <div class="success" id="adminMsg" role="status"></div>
+  <h3 style="color:var(--navy);margin:34px 0 6px">Courier verification queue <span class="demo-tag">Demo</span></h3>
+  <p class="qnote">New courier profiles wait here for ID, insurance, and background checks. Badges stay labeled demo until real checks pass. Full plate and phone never appear in customer views.</p>
+  <div id="verifyQueue" aria-live="polite"></div>
 </div></section>
 
 <section id="faq" class="soft"><div class="wrap">
@@ -662,6 +696,7 @@ textarea{min-height:auto}
     <details><summary>What if a delivery fails or is refused?</summary><p>The courier follows a recovery flow: contact attempts, photo documentation, and return or redelivery as you approve. Disputes are opened and resolved through HandOff support.</p></details>
     <details><summary>Are these reviews real?</summary><p>No. HandOff has no real customers yet, so every review, rating, and satisfaction stat on this page is a clearly labeled demo sample showing how the system will work. At launch, reviews will only come from customers on completed deliveries verified by PIN and photo proof.</p></details>
     <details><summary>Can I log in or sign up with Google?</summary><p>Yes, that is the plan at launch: Continue with Google for customers and couriers, with email as a backup. On this private demo the Google button is a labeled demo sign-in only. Real Google authentication is not connected yet, no password is collected, and your demo session is stored only in this browser. Real Google sign-in wires in at launch with backend auth.</p></details>
+    <details><summary>Will I see who my courier is?</summary><p>Yes. For good faith, every courier profile shows their picture, first name and last initial, rating, and the car they are driving with make, model, color, and a partial plate, so you know who is arriving. Full plate and phone number are never shown. On this demo the courier profiles are labeled samples, no real drivers yet, and ID, insurance, and background badges become real only after checks pass at launch.</p></details>
     <details><summary>Is this site taking real bookings?</summary><p>Not yet. This is a private demo with simulated booking and payments. No live charges are made and no real courier is dispatched from this page.</p></details>
   </div>
 </div></section>
@@ -953,6 +988,50 @@ renderReviews();
   }
   function saveJobs(j){try{localStorage.setItem(JOBS_KEY,JSON.stringify(j));}catch(e){}}
   let jobs=loadJobs();
+  /* Courier profiles for good faith: picture placeholder, name, car.
+     Demo samples only, no real drivers, partial plate only. */
+  const SAMPLE_COURIERS=[
+    {id:"courier_sample_maya",displayName:"Maya R.",avatarInitials:"MR",city:"Kansas City",languages:["English","Spanish"],rating:4.9,speedRating:4.9,accuracyRating:5.0,completedHandoffs:128,car:{year:2022,make:"Toyota",model:"Corolla",color:"Silver",type:"Sedan"},platePartial:"•••482",sample:true,status:"approved_demo"},
+    {id:"courier_sample_jordan",displayName:"Jordan E.",avatarInitials:"JE",city:"Kansas City",languages:["English"],rating:4.8,speedRating:4.8,accuracyRating:4.9,completedHandoffs:86,car:{year:2021,make:"Honda",model:"CR-V",color:"Blue",type:"SUV"},platePartial:"•••731",sample:true,status:"approved_demo"},
+    {id:"courier_sample_priya",displayName:"Priya N.",avatarInitials:"PN",city:"Dallas",languages:["English","Hindi"],rating:5.0,speedRating:4.9,accuracyRating:5.0,completedHandoffs:154,car:{year:2023,make:"Hyundai",model:"Elantra",color:"White",type:"Sedan"},platePartial:"•••209",sample:true,status:"approved_demo"},
+    {id:"courier_sample_marcus",displayName:"Marcus B.",avatarInitials:"MB",city:"Atlanta",languages:["English"],rating:4.9,speedRating:5.0,accuracyRating:4.8,completedHandoffs:97,car:{year:2020,make:"Ford",model:"Escape",color:"Black",type:"SUV"},platePartial:"•••664",sample:true,status:"approved_demo"}
+  ];
+  const COURIER_KEY="handoffDemoCourierProfileV1", QUEUE_KEY="handoffDemoVerifyQueueV1";
+  const loadJSON=(k,f)=>{try{const v=JSON.parse(localStorage.getItem(k)||"null");return v==null?f:v;}catch(e){return f;}};
+  let myCourier=loadJSON(COURIER_KEY,null);
+  let verifyQueue=loadJSON(QUEUE_KEY,[]);
+  const saveCourier=()=>{try{localStorage.setItem(COURIER_KEY,JSON.stringify(myCourier));localStorage.setItem(QUEUE_KEY,JSON.stringify(verifyQueue));}catch(e){}};
+  function courierCard(c,heading){
+    if(!c)return "";
+    const car=c.car||{};
+    const pending=c.status==="pending_review";
+    return '<div class="courier-card"><div class="courier-photo" aria-label="Courier picture placeholder">'+esc(c.avatarInitials||"?")+'</div><div style="flex:1">'
+      +(heading?'<span class="badge active">'+esc(heading)+'</span> ':"")+(c.sample?'<span class="demo-tag">Demo sample courier</span>':"")
+      +"<h4>"+esc(c.displayName)+"</h4>"
+      +(c.rating?'<p><span class="stars">★★★★★</span> <b>'+Number(c.rating).toFixed(1)+"</b> · Speed "+Number(c.speedRating||c.rating).toFixed(1)+" · Accuracy "+Number(c.accuracyRating||c.rating).toFixed(1)+" · "+(c.completedHandoffs||0)+" HandOffs"+(c.sample?" (sample)":"")+"</p>":'<p>New courier · ratings start after verified deliveries</p>')
+      +'<p class="courier-car">🚗 '+esc(car.color||"")+" "+esc(car.year||"")+" "+esc(car.make||"")+" "+esc(car.model||"")+(c.platePartial?" · Plate "+esc(c.platePartial):"")+"</p>"
+      +"<p>"+esc(c.city||"")+(c.languages&&c.languages.length?" · "+esc(c.languages.join(", ")):"")+" · Look for this car at pickup</p>"
+      +'<div class="verify-badges"><span class="'+(pending?"pending":"")+'">'+(pending?"ID check pending":"✓ ID · demo")+'</span><span class="'+(pending?"pending":"")+'">'+(pending?"Insurance pending":"✓ Insurance · demo")+'</span><span class="'+(pending?"pending":"")+'">'+(pending?"Background pending":"✓ Background · demo")+"</span></div>"
+      +"</div></div>";
+  }
+  const courierForCity=city=>SAMPLE_COURIERS.find(c=>c.city===city)||SAMPLE_COURIERS[0];
+  jobs.forEach(j=>{if(j.sample&&j.status==="delivered"&&!j.courierProfile)j.courierProfile=SAMPLE_COURIERS[0];});
+  function renderCouriers(){
+    const city=($("citySelect").value||"Kansas City").startsWith("__")?"Kansas City":$("citySelect").value;
+    const list=SAMPLE_COURIERS.filter(c=>c.city===city);
+    $("bookingCouriers").innerHTML=(list.length?list:SAMPLE_COURIERS.slice(0,2)).map(c=>courierCard(c,"Courier in "+c.city)).join("");
+    $("myCourierProfile").innerHTML=courierCard(myCourier||SAMPLE_COURIERS[0],myCourier?"Your courier profile":"Your courier profile · demo sample")
+      +'<p class="source-note">Customers see this picture, name, and car when you accept. Full plate and phone stay private.</p>';
+    $("verifyQueue").innerHTML=verifyQueue.length?verifyQueue.map((c,i)=>courierCard(c,"Pending verification")
+      +'<button type="button" class="mini-btn" data-verify="'+i+'">Approve profile — demo</button>').join("")
+      :'<div class="empty">No courier profiles waiting. Apply to drive above and the profile lands here for ID, insurance, and background checks.</div>';
+    document.querySelectorAll("[data-verify]").forEach(b=>b.addEventListener("click",()=>{
+      const c=verifyQueue.splice(Number(b.dataset.verify),1)[0];
+      if(c){c.status="approved_demo";c.sample=false;myCourier=c;saveCourier();}
+      renderAll();
+      const m=$("adminMsg");m.classList.add("show");m.innerHTML="<b>Demo profile approved.</b> Badges stay labeled demo until real ID, insurance, and background checks pass at launch.";
+    }));
+  }
 
   async function api(path,opts){
     const ctl=("AbortController" in window)?new AbortController():null;
@@ -985,10 +1064,14 @@ renderReviews();
       +"<h3>"+esc(j.mode)+" · "+esc(j.city)+"</h3><p>"+esc(j.item)+"</p><p>"+esc(j.pickup)+" → "+esc(j.dropoff)+"</p>"
       +"<p><b>"+Number(j.miles||0).toFixed(1)+" mi · "+money(j.totalCents)+" total</b>"+(j.tipCents?" incl. "+money(j.tipCents)+" tip, 100% to courier":"")+"</p>"
       +timeline(j.status)
+      +(j.courierProfile?courierCard(j.courierProfile,"Your courier")
+        :(j.status==="open"?'<p class="qnote">Courier profile appears here once accepted: picture, name, rating, and the car they are driving.</p>'
+        :courierCard(courierForCity(j.city),"Your courier")))
       +'<div class="pin-row"><span class="pin-chip">Pickup PIN <b>'+esc(j.pickupPin)+'</b></span><span class="pin-chip">Delivery PIN <b>'+esc(j.deliveryPin)+"</b></span></div>"
       +'<p>Tracking token <b>'+esc(j.trackingToken)+'</b></p><button type="button" class="mini-btn" data-track="'+esc(j.trackingToken)+'" data-pin="'+esc(j.deliveryPin)+'">Open tracking demo</button></article>';
   }
   function renderAll(){
+    renderCouriers();
     const mine=jobs.filter(j=>j.mine);
     $("myJobs").innerHTML=mine.length?mine.slice().reverse().map(jobCard).join(""):'<div class="empty">No demo HandOffs yet. Book one above and it will appear here with its PINs and tracking token.</div>';
     const offers=jobs.filter(j=>j.status==="open"||j.takenBy);
@@ -1076,6 +1159,7 @@ renderReviews();
   }
   const queueQuote=()=>{clearTimeout(quoteTimer);quoteTimer=setTimeout(refreshQuote,450);};
   ["miles","milesRange","size","citySelect"].forEach(id=>$(id).addEventListener("input",queueQuote));
+  $("citySelect").addEventListener("change",renderCouriers);
   document.querySelectorAll(".tab,.tip").forEach(b=>b.addEventListener("click",queueQuote));
 
   async function createJob(e){
@@ -1093,6 +1177,7 @@ renderReviews();
     const s=$("bookSuccess");s.classList.add("show");
     s.innerHTML="<b>Demo job created"+(r.ok?" via API":" locally (API unavailable)")+".</b> "+esc(job.mode)+" in "+esc(job.city)+", "+Number(job.miles).toFixed(1)+" mi, "+money(job.totalCents)+" total"+(tip?" including "+money(tip)+" tip, 100% to courier":"")+". No charge was made."
       +'<div class="pin-row"><span class="pin-chip">Pickup PIN <b>'+esc(job.pickupPin)+'</b></span><span class="pin-chip">Delivery PIN <b>'+esc(job.deliveryPin)+"</b></span></div>"
+      +'<p class="qnote">Once a courier accepts, their profile appears in My HandOffs and tracking: picture, name, rating, and the car they are driving.</p>'
       +'Tracking token <b>'+esc(job.trackingToken)+'</b> · <a href="#tracking" data-track-link="'+esc(job.trackingToken)+'" data-pin="'+esc(job.deliveryPin)+'" style="font-weight:900;text-decoration:underline">Open tracking demo</a> · <a href="#my-handoffs" style="font-weight:900;text-decoration:underline">View in My HandOffs</a>';
     const link=s.querySelector("[data-track-link]");
     if(link)link.addEventListener("click",()=>{$("trackToken").value=link.dataset.trackLink;$("trackPin").value=link.dataset.pin;setTimeout(runTracking,350);});
@@ -1121,13 +1206,14 @@ renderReviews();
     const msg=$("offerMsg");
     if(job.status!=="open"){msg.classList.add("show");msg.innerHTML="<b>Already taken.</b> Acceptance is atomic, so this job belongs to the first courier who accepted it.";renderAll();return;}
     btn.disabled=true;btn.textContent="Accepting…";
-    const r=await api("/api/jobs/"+encodeURIComponent(id),{method:"PATCH",body:JSON.stringify({action:"accept"})});
+    const me=myCourier||courierForCity(job.city);
+    const r=await api("/api/jobs/"+encodeURIComponent(id),{method:"PATCH",body:JSON.stringify({action:"accept",courierId:me.id,courierName:me.displayName,courier:me})});
     if(r.status===409){job.status="accepted";job.takenBy="another courier";saveJobs(jobs);renderAll();
       msg.classList.add("show");msg.innerHTML="<b>Already taken.</b> Another courier accepted first. Atomic acceptance means it cannot be double booked.";return;}
     if(job.status!=="open"){renderAll();msg.classList.add("show");msg.innerHTML="<b>Already taken.</b> Acceptance is atomic, so this job belongs to the first courier who accepted it.";return;}
-    job.status="accepted";job.takenBy="you (demo courier)";saveJobs(jobs);renderAll();
+    job.status="accepted";job.takenBy="you (demo courier)";job.courierProfile=(r.data&&r.data.courier)||me;saveJobs(jobs);renderAll();
     msg.classList.add("show");
-    msg.innerHTML="<b>Offer accepted"+(r.ok?" via API":" locally (API unavailable)")+".</b> "+esc(job.mode)+" · "+Number(job.miles).toFixed(1)+" mi · you earn "+money((job.payCents||0)+(job.tipCents||0))+" including tip, 100% of tips are yours. Pickup PIN is verified with the pickup contact at handoff.";
+    msg.innerHTML="<b>Offer accepted"+(r.ok?" via API":" locally (API unavailable)")+".</b> "+esc(job.mode)+" · "+Number(job.miles).toFixed(1)+" mi · you earn "+money((job.payCents||0)+(job.tipCents||0))+" including tip, 100% of tips are yours. The customer now sees your profile: picture, name, and your "+esc((job.courierProfile.car||{}).color||"")+" "+esc((job.courierProfile.car||{}).make||"")+" "+esc((job.courierProfile.car||{}).model||"")+". Pickup PIN is verified with the pickup contact at handoff.";
   }
 
   async function resolveDispute(id,who,btn){
@@ -1146,7 +1232,8 @@ renderReviews();
     if(!t||!p){box.innerHTML='<span class="badge dispute">Missing details</span><h3 style="color:var(--navy)">Enter a token and PIN</h3><p class="qnote">Both are shown on your demo booking and in My HandOffs.</p>';return;}
     box.innerHTML='<span class="badge active">Checking</span><p class="qnote" style="margin-top:12px">Looking up your demo HandOff…</p>';
     const r=await api("/api/tracking",{method:"POST",body:JSON.stringify({token:t,pin:p})});
-    let job=null,source="";
+    let job=null,source="",apiCourier=null;
+    if(r.ok&&r.data&&r.data.tracking){apiCourier=r.data.tracking.courier||null;}
     if(r.ok&&r.data&&(r.data.job||r.data.id)){job=normJob(r.data,null);source="HandOff API";}
     if(!job){
       job=jobs.find(j=>String(j.trackingToken).toUpperCase()===t&&(String(j.pickupPin)===p||String(j.deliveryPin)===p))||null;
@@ -1160,7 +1247,9 @@ renderReviews();
       +'<h3 style="color:var(--navy);margin:14px 0 8px">'+esc(job.mode)+" · "+esc(job.city)+"</h3>"
       +'<p class="qnote">'+esc(job.pickup)+" → "+esc(job.dropoff)+"<br>"+esc(job.item)+" · "+Number(job.miles||0).toFixed(1)+" mi · "+money(job.totalCents)+" total</p>"
       +timeline(job.status)
-      +'<p class="qnote">Source: '+esc(source)+'. At launch this view adds live GPS, arrival alerts, and photo proof, and the link expires after delivery.</p>';
+      +((apiCourier||job.courierProfile)?courierCard(apiCourier||job.courierProfile,"Your courier · look for this car")
+        :'<p class="qnote">Your courier profile, picture, name, and car, appears here once a courier accepts.</p>')
+      +'<p class="qnote">PIN and photo proof confirm the handoff. Source: '+esc(source)+'. At launch this view adds live GPS, arrival alerts, and photo proof, and the link expires after delivery.</p>';
   }
   $("trackingForm").addEventListener("submit",e=>{e.preventDefault();runTracking();});
 
@@ -1179,10 +1268,27 @@ renderReviews();
     postWaitlist({type:"customer",city:$("wCity").value.trim(),email:$("wEmail").value.trim()},
       $("waitSuccess"),"<b>Demo waitlist joined.</b> "+esc($("wCity").value.trim()||"Your city")+" is on the list.");
   }
-  $("courierForm").addEventListener("submit",e=>{
+  $("courierForm").addEventListener("submit",async e=>{
     e.preventDefault();
-    postWaitlist({type:"courier",name:$("cName").value.trim(),city:$("cCity").value.trim(),vehicle:$("cVehicle").value,phone:$("cPhone").value.trim()},
-      $("courierSuccess"),"<b>Demo courier application received.</b> Welcome aboard, "+esc($("cName").value.trim()||"courier")+". Real onboarding adds identity, insurance, and background checks.");
+    const name=$("cName").value.trim();
+    const parts=name.split(/\s+/);
+    const plate=$("cPlate").value.replace(/[^A-Za-z0-9]/g,"");
+    const profile={id:"courier_demo_"+Date.now().toString(36),
+      displayName:parts[0]+(parts[1]?" "+parts[1][0]+".":""),
+      avatarInitials:parts.map(p=>p[0]).slice(0,2).join("").toUpperCase(),
+      city:$("cCity").value.trim(),languages:$("cLanguages").value.split(",").map(x=>x.trim()).filter(Boolean),
+      rating:null,completedHandoffs:0,
+      car:{year:Number($("cCarYear").value)||null,make:$("cCarMake").value.trim(),model:$("cCarModel").value.trim(),color:$("cCarColor").value.trim(),type:$("cVehicle").value},
+      platePartial:plate?"•••"+plate.slice(-3).toUpperCase():null,status:"pending_review",sample:false};
+    const r=await api("/api/couriers",{method:"POST",body:JSON.stringify({name:name,city:profile.city,
+      languages:profile.languages,carYear:profile.car.year,carMake:profile.car.make,carModel:profile.car.model,
+      carColor:profile.car.color,vehicleType:profile.car.type,plate:$("cPlate").value.trim(),
+      phone:$("cPhone").value.trim(),hasInsurance:!!$("cInsurance").value.trim(),insuranceProvider:$("cInsurance").value.trim()})});
+    const saved=(r.ok&&r.data&&r.data.courier)?r.data.courier:profile;
+    myCourier=saved;verifyQueue.push(saved);saveCourier();renderAll();
+    const el=$("courierSuccess");el.classList.add("show");
+    el.innerHTML="<b>Demo courier profile created"+(r.ok?" via API":" locally (API unavailable)")+".</b> Welcome aboard, "+esc(name||"courier")+". Your profile is in the admin verification queue for ID, insurance, and background checks. Customers will see your picture, first name and last initial, and your "+esc(saved.car.color)+" "+esc(saved.car.make)+" "+esc(saved.car.model)+" with partial plate "+esc(saved.platePartial||"")+". Full plate and phone stay private."
+      +courierCard(saved,"Your profile preview");
   });
 
   window.HandOffApp={createJob:createJob,joinWaitlist:joinWaitlist,refreshJobs:refreshJobs};

@@ -14,6 +14,7 @@ const waitlistApi = require('../api/waitlist');
 const sessionApi = require('../api/auth/session');
 const googleApi = require('../api/auth/google');
 const checkoutApi = require('../api/payments/checkout');
+const couriersApi = require('../api/couriers');
 
 let passed = 0;
 async function test(name, fn) {
@@ -181,6 +182,52 @@ async function call(handler, { method = 'GET', url = '/', query, body } = {}) {
     assert.strictEqual(r.status, 400);
     r = await call(quoteApi, { method: 'DELETE' });
     assert.strictEqual(r.status, 405);
+  });
+
+  await test('courier profiles: sample list masked, car + partial plate, no phone/full plate', async () => {
+    const r = await call(couriersApi, { url: '/api/couriers?city=Kansas%20City' });
+    assert.strictEqual(r.status, 200);
+    assert.ok(r.data.couriers.length >= 2);
+    const maya = r.data.couriers[0];
+    assert.strictEqual(maya.displayName, 'Maya R.');
+    assert.strictEqual(maya.avatarInitials, 'MR');
+    assert.strictEqual(maya.photoUrl, null); // initials placeholder, no fake photo
+    assert.strictEqual(maya.car.make, 'Toyota'); assert.strictEqual(maya.car.color, 'Silver');
+    assert.match(maya.platePartial, /^•••\d{3}$/);
+    assert.strictEqual(maya.sample, true);
+    assert.strictEqual(maya.verification.id, 'demo_sample');
+    const raw = JSON.stringify(r.data);
+    assert.ok(!raw.includes('Reyes') && !raw.includes('phone') && !raw.includes('fullName'));
+  });
+  await test('courier onboarding: pending queue, full plate/phone never echoed', async () => {
+    const r = await call(couriersApi, { method: 'POST', body: {
+      name: 'Test Driver', city: 'Kansas City', languages: 'English, Spanish',
+      carYear: 2022, carMake: 'Kia', carModel: 'Forte', carColor: 'Red',
+      plate: 'ABC1234', phone: '555-010-9999', hasInsurance: true, insuranceProvider: 'Demo Mutual' } });
+    assert.strictEqual(r.status, 201);
+    assert.strictEqual(r.data.courier.status, 'pending_review');
+    assert.strictEqual(r.data.courier.displayName, 'Test D.');
+    assert.strictEqual(r.data.courier.platePartial, '•••234');
+    const raw = JSON.stringify(r.data);
+    assert.ok(!raw.includes('ABC1234') && !raw.includes('555-010-9999') && !raw.includes('Demo Mutual'));
+    const q = await call(couriersApi, { url: '/api/couriers?queue=1' });
+    assert.ok(q.data.couriers.some((c) => c.id === r.data.courier.id));
+    const bad = await call(couriersApi, { method: 'POST', body: { name: 'X' } });
+    assert.strictEqual(bad.status, 400);
+  });
+  await test('accept assigns courier profile; tracking shows masked courier + car', async () => {
+    const c = await call(jobsApi, { method: 'POST', body: { ...jobBody, idempotencyKey: 'test-key-courier' } });
+    const url = `/api/jobs/${c.data.job.id}`;
+    const a = await call(jobApi, { method: 'PATCH', url, body: { action: 'accept', courierId: 'courier_sample_maya' } });
+    assert.strictEqual(a.status, 200);
+    assert.strictEqual(a.data.courier.displayName, 'Maya R.');
+    assert.strictEqual(a.data.job.courierProfile.car.model, 'Corolla');
+    assert.strictEqual(a.data.job.courierProfile.platePartial, '•••482');
+    const t = await call(trackingApi, { url: `/api/tracking?token=${c.data.trackingToken}&pin=${c.data.recipientPin}` });
+    assert.strictEqual(t.status, 200);
+    assert.strictEqual(t.data.tracking.courier.displayName, 'Maya R.');
+    assert.strictEqual(t.data.tracking.courier.car.color, 'Silver');
+    assert.ok(!JSON.stringify(t.data).includes('Reyes'));
   });
 
   console.log(`\nAll ${passed} tests passed.`);

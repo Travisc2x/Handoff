@@ -33,11 +33,11 @@ module.exports = async (req, res) => {
     switch (action) {
       case 'accept': {
         if (!body.courierId) return error(res, 400, 'COURIER_REQUIRED', 'courierId is required');
-        const result = acceptJob(store, job.id, String(body.courierId), body.courierName);
+        const result = acceptJob(store, job.id, String(body.courierId), body.courierName, body.courier || body.courierProfile);
         if (result.error === 'ALREADY_TAKEN') {
           return error(res, 409, 'ALREADY_TAKEN', 'This job has already been accepted', { status: job.status });
         }
-        return json(res, 200, { job: publicJob(job), demoMode: true });
+        return json(res, 200, { job: publicJob(job), courier: job.courierProfile, demoMode: true });
       }
       case 'verify-pickup-pin': {
         if (!['accepted', 'en_route_pickup'].includes(job.status)) {

@@ -246,3 +246,26 @@ Redirect the customer to `checkoutUrl`. Payment confirmation is verified
 server side (Stripe webhook signed with `STRIPE_WEBHOOK_SECRET`, plus Connect
 payout to the courier at launch); a browser redirect back from Stripe alone
 never marks a job paid.
+
+
+## Courier profiles
+
+`GET /api/couriers?city=Kansas%20City` lists demo sample courier profiles
+for good faith: initials avatar placeholder (no fake photos), first name +
+last initial, rating / speed / accuracy, completed HandOffs, car
+year/make/model/color, partial plate (last 3 only), city, languages, and
+ID/insurance/background badges labeled demo sample until real checks run.
+`GET /api/couriers?id=` returns one profile. Full plate, phone, insurance
+provider, and full last name are never returned.
+
+`POST /api/couriers` is courier onboarding (name, city, car
+make/model/color/year, plate, insurance, languages, phone). The profile
+enters `pending_review`; `GET /api/couriers?queue=1` is the admin
+verification queue demo and `PATCH /api/couriers` with
+`{action:"approve-demo"|"reject-demo", courierId}` acts on it.
+
+Accepting a job (`PATCH /api/jobs/:id`, `action:"accept"`, `courierId` of a
+known profile, or an inline `courier` car profile) assigns that courier
+profile snapshot to the job. The customer sees who is arriving, with car
+details, in My HandOffs and in masked tracking (`tracking.courier`), next
+to PIN and photo proof.

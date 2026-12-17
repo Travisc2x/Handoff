@@ -51,6 +51,38 @@ create table public.jobs (
   check (not approval_required or total_cents is null)
 );
 
+-- Courier profiles shown to customers for good faith: picture, first name
+-- + last initial (derive display name in API, never expose full last name),
+-- car make/model/color/year, partial plate (last 3) only. Full plate and
+-- phone stay private: plate is stored hashed/encrypted for verification,
+-- phone lives on users and is never in a public profile response.
+create type verification_status as enum ('pending','pending_review','verified','rejected','missing');
+create table public.courier_profiles (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null unique references public.users(id),
+  photo_url text,                        -- private storage, signed URL in API
+  city text not null,
+  languages text[] not null default '{}',
+  car_year int check (car_year between 1990 and 2100),
+  car_make text not null,
+  car_model text not null,
+  car_color text not null,
+  vehicle_type text not null default 'Car',
+  plate_partial text,                    -- e.g. '•••482', last 3 only
+  plate_hash text,                       -- verification only, never displayed
+  insurance_provider text,               -- private, admin/API only
+  id_verification verification_status not null default 'pending',
+  insurance_verification verification_status not null default 'pending',
+  background_verification verification_status not null default 'pending',
+  status text not null default 'pending_review'
+    check (status in ('pending_review','approved','rejected','suspended')),
+  rating numeric(3,2), speed_rating numeric(3,2), accuracy_rating numeric(3,2),
+  completed_handoffs int not null default 0,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+alter table public.jobs add column courier_profile_id uuid references public.courier_profiles(id);
+
 create table public.stops (
   id uuid primary key default gen_random_uuid(),
   job_id uuid not null references public.jobs(id) on delete cascade,
@@ -123,6 +155,7 @@ create table public.waitlist (
   created_at timestamptz not null default now()
 );
 
+create index courier_profiles_city_status_idx on public.courier_profiles (city, status);
 create index jobs_status_city_idx on public.jobs (status, city);
 create index jobs_courier_idx on public.jobs (courier_id) where courier_id is not null;
 create index jobs_sender_idx on public.jobs (sender_id);
@@ -148,6 +181,7 @@ alter table public.events   enable row level security;
 alter table public.reviews  enable row level security;
 alter table public.payments enable row level security;
 alter table public.waitlist enable row level security;
+alter table public.courier_profiles enable row level security;
 
 create policy users_read_own on public.users for select
   using (auth_user_id = auth.uid());
@@ -187,6 +221,17 @@ create policy reviews_read_verified on public.reviews for select using (verified
 
 create policy payments_read_payer on public.payments for select
   using (payer_id in (select id from public.users where auth_user_id = auth.uid()));
+
+-- Courier profiles: customers read APPROVED profiles only, and the API
+-- projects the safe fields (display name, photo, car, partial plate,
+-- ratings, badges). No policy exposes phone (on users) or plate_hash;
+-- prefer an API view/RPC for the public projection before launch.
+create policy courier_profiles_read_approved on public.courier_profiles for select
+  using (status = 'approved'
+    or user_id in (select id from public.users where auth_user_id = auth.uid()));
+create policy courier_profiles_update_own on public.courier_profiles for update
+  using (user_id in (select id from public.users where auth_user_id = auth.uid()));
+-- Verification status changes go through the admin API only.
 
 -- Waitlist: insert-only for anon/authenticated, no public reads (counts via API).
 create policy waitlist_insert on public.waitlist for insert with check (true);
