@@ -231,6 +231,46 @@ textarea{min-height:auto}
  .trust-row>div{flex:1 1 42%}
  section{padding:46px 0}
 }
+
+/* Auth: simple Google-first demo sign-in */
+.auth-actions{display:flex;align-items:center;gap:10px}
+.auth-actions .btn{min-height:48px;padding:12px 20px}
+.account{display:none;align-items:center;gap:10px;position:relative}
+.account.on{display:flex}
+.account-btn{display:flex;align-items:center;gap:10px;background:#fff;border:1.5px solid var(--line);border-radius:999px;padding:6px 14px 6px 6px;cursor:pointer;font-weight:800;color:var(--navy);min-height:48px}
+.account-avatar{width:36px;height:36px;border-radius:50%;background:var(--orange);color:#fff;display:grid;place-items:center;font-weight:900}
+.account-menu{display:none;position:absolute;right:0;top:56px;background:#fff;border:1px solid var(--line);border-radius:18px;box-shadow:0 22px 50px rgba(6,19,53,.18);padding:10px;min-width:220px;z-index:80}
+.account-menu.open{display:block}
+.account-menu button,.account-menu a{display:block;width:100%;text-align:left;background:none;border:0;padding:12px 14px;border-radius:12px;font-weight:800;color:var(--navy);cursor:pointer;font-size:15px}
+.account-menu button:hover,.account-menu a:hover{background:#fff1e6}
+.account-menu small{display:block;padding:4px 14px 10px;color:var(--muted);font-weight:600;word-break:break-all}
+.auth-overlay{display:none;position:fixed;inset:0;background:rgba(6,19,53,.55);backdrop-filter:blur(6px);z-index:100;align-items:center;justify-content:center;padding:18px}
+.auth-overlay.open{display:flex}
+.auth-sheet{background:#fff;width:min(440px,100%);max-height:92vh;overflow:auto;border-radius:28px;padding:30px;box-shadow:0 34px 90px rgba(0,0,0,.35);position:relative}
+.auth-close{position:absolute;right:16px;top:16px;width:42px;height:42px;border-radius:50%;border:1px solid var(--line);background:#fff;font-size:20px;cursor:pointer;color:var(--navy)}
+.auth-sheet h2{font-size:32px;margin:14px 0 6px}
+.auth-sub{color:var(--muted);margin:0 0 20px}
+.seg{display:grid;grid-template-columns:1fr 1fr;background:#f1f3f8;border-radius:999px;padding:5px;gap:5px;margin:16px 0}
+.seg button{border:0;background:transparent;border-radius:999px;padding:13px;font-weight:900;color:var(--muted);cursor:pointer;min-height:50px}
+.seg button.active{background:var(--navy);color:#fff}
+.seg.role button.active{background:var(--orange)}
+.google-btn{width:100%;display:flex;align-items:center;justify-content:center;gap:12px;background:#fff;color:#1f1f1f;border:1.5px solid #dadce0;border-radius:999px;min-height:58px;font-size:16.5px;font-weight:800;cursor:pointer;box-shadow:0 8px 22px rgba(6,19,53,.08)}
+.google-btn:hover{border-color:#c9ced8;background:#fbfbfc}
+.divider{display:flex;align-items:center;gap:14px;color:var(--muted);font-weight:700;font-size:13px;margin:20px 0}
+.divider:before,.divider:after{content:"";height:1px;background:var(--line);flex:1}
+.auth-note{background:#fff7f0;border:1px solid #ffd9bf;color:#7a3a08;border-radius:16px;padding:13px 15px;font-size:13.5px;line-height:1.45;margin:18px 0}
+.auth-sheet .field{margin-bottom:13px}
+.my-list{display:grid;gap:12px;margin-top:16px}
+.my-item{border:1px solid var(--line);border-radius:18px;padding:16px;background:var(--soft)}
+.my-item b{color:var(--navy);display:block}
+@media(max-width:560px){
+ .auth-actions{gap:7px}.auth-actions .btn{padding:10px 14px;min-height:44px;font-size:14px}
+ .nav .btn-orange{display:inline-flex}
+ .account-name{display:none}
+ .auth-overlay{align-items:flex-end;padding:0}
+ .auth-sheet{border-radius:28px 28px 0 0;padding:26px 20px calc(26px + env(safe-area-inset-bottom))}
+ .bottom-nav{grid-template-columns:repeat(5,1fr)}
+}
 </style>
 </head>
 <body>
@@ -242,8 +282,19 @@ textarea{min-height:auto}
   </a>
   <nav><a href="#book">Book</a><a href="#reviews">Reviews</a><a href="#how">How it works</a><a href="#pricing">Pricing</a><a href="#cities">Cities</a><a href="#courier">Drive</a><a href="#faq">FAQ</a></nav>
   <div class="spacer"></div>
-  <a class="btn btn-ghost" href="#cities">Request your city</a>
-  <a class="btn btn-orange" href="#book">Book a HandOff</a>
+  <div class="auth-actions" id="authActions">
+    <button class="btn btn-ghost" type="button" data-auth-open="login">Log in</button>
+    <button class="btn btn-orange" type="button" data-auth-open="signup">Sign up</button>
+  </div>
+  <div class="account" id="accountBox">
+    <button class="account-btn" type="button" id="accountBtn" aria-haspopup="true" aria-expanded="false"><span class="account-avatar" id="accountAvatar">D</span><span class="account-name" id="accountName">Demo</span><span aria-hidden="true">▾</span></button>
+    <div class="account-menu" id="accountMenu">
+      <small id="accountEmail"></small>
+      <button type="button" id="myHandoffsBtn">My HandOffs</button>
+      <a href="#book">Book a HandOff</a>
+      <button type="button" id="signOutBtn">Sign out</button>
+    </div>
+  </div>
 </div></header>
 
 <main id="top">
@@ -320,6 +371,7 @@ textarea{min-height:auto}
         <button type="button" class="tab" data-mode="Return">Return</button>
         <button type="button" class="tab" data-mode="Exchange">Exchange</button>
       </div>
+      <div class="field"><label for="bookName">Your name</label><input id="bookName" type="text" placeholder="Log in and we will fill this in" autocomplete="name"><span class="hint" id="bookNameHint">Log in with Google for a faster booking. Demo sign-in only for now.</span></div>
       <div class="field"><label for="pickup">Pickup address</label><input id="pickup" type="text" placeholder="Start typing an address…" autocomplete="off" value="1200 Main St"><span class="hint">Demo address field. Real address validation connects at launch.</span></div>
       <div class="field"><label for="dropoff">Drop-off address</label><input id="dropoff" type="text" placeholder="Where is it going?" autocomplete="off" value="4500 Broadway Blvd"></div>
       <div class="two">
@@ -484,6 +536,7 @@ textarea{min-height:auto}
     <details><summary>Can HandOff return or pick up from any store?</summary><p>Not automatically. Third-party pickup and return eligibility is verified store by store, and no retail partnership is claimed or assumed.</p></details>
     <details><summary>What if a delivery fails or is refused?</summary><p>The courier follows a recovery flow: contact attempts, photo documentation, and return or redelivery as you approve. Disputes are opened and resolved through HandOff support.</p></details>
     <details><summary>Are these reviews real?</summary><p>No. HandOff has no real customers yet, so every review, rating, and satisfaction stat on this page is a clearly labeled demo sample showing how the system will work. At launch, reviews will only come from customers on completed deliveries verified by PIN and photo proof.</p></details>
+    <details><summary>Can I log in or sign up with Google?</summary><p>Yes, that is the plan at launch: Continue with Google for customers and couriers, with email as a backup. On this private demo the Google button is a labeled demo sign-in only. Real Google authentication is not connected yet, no password is collected, and your demo session is stored only in this browser. Real Google sign-in wires in at launch with backend auth.</p></details>
     <details><summary>Is this site taking real bookings?</summary><p>Not yet. This is a private demo with simulated booking and payments. No live charges are made and no real courier is dispatched from this page.</p></details>
   </div>
 </div></section>
@@ -491,10 +544,48 @@ textarea{min-height:auto}
 
 
 <div class="sticky-bar" aria-label="Quick booking"><div class="sb-price"><small id="sbSub">Total before tip · demo</small><b id="sbTotal">$14.49</b></div><a class="btn btn-orange" href="#book">Book</a></div>
-<nav class="bottom-nav" aria-label="HandOff"><a href="#top"><span>⌂</span>Home</a><a href="#book"><span>＋</span>Book</a><a href="#reviews"><span>★</span>Reviews</a><a href="#pricing"><span>$</span>Pricing</a></nav>
+<nav class="bottom-nav" aria-label="HandOff"><a href="#top"><span>⌂</span>Home</a><a href="#book"><span>＋</span>Book</a><a href="#reviews"><span>★</span>Reviews</a><a href="#pricing"><span>$</span>Pricing</a><a href="#" id="bottomAccount"><span>●</span>Account</a></nav>
 <script>
 (function(){var t=document.getElementById('qTotal'),b=document.getElementById('sbTotal'),sub=document.getElementById('quoteSub'),bs=document.getElementById('sbSub');function sync(){if(t&&b)b.textContent=t.textContent;if(sub&&bs)bs.textContent=sub.textContent+' · demo';}sync();if(window.MutationObserver){var o=new MutationObserver(sync);if(t)o.observe(t,{childList:true,characterData:true,subtree:true});if(sub)o.observe(sub,{childList:true,characterData:true,subtree:true});}})();
 </script>
+
+<div class="auth-overlay" id="authOverlay" role="dialog" aria-modal="true" aria-labelledby="authTitle">
+  <div class="auth-sheet">
+    <button class="auth-close" type="button" id="authClose" aria-label="Close">×</button>
+    <span class="wordmark">Hand<span>Off</span></span>
+    <h2 id="authTitle">Welcome to HandOff</h2>
+    <p class="auth-sub" id="authSub">Log in or sign up in seconds. Book faster, track every handoff, and rate after delivery.</p>
+    <div class="seg" role="tablist" aria-label="Log in or sign up">
+      <button type="button" id="segLogin" class="active">Log in</button>
+      <button type="button" id="segSignup">Sign up</button>
+    </div>
+    <div class="seg role" role="tablist" aria-label="Customer or courier">
+      <button type="button" id="roleCustomer" class="active">I need a courier</button>
+      <button type="button" id="roleCourier">I am a courier</button>
+    </div>
+    <button class="google-btn" type="button" id="googleBtn">
+      <svg width="22" height="22" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.1H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 8 3l5.7-5.7C34.3 6.1 29.3 4 24 4 13 4 4 13 4 24s9 20 20 20 20-9 20-20c0-1.3-.1-2.6-.4-3.9z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 8 3l5.7-5.7C34.3 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16 44 24 44z"/><path fill="#1976D2" d="M43.6 20.1H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C36.9 39.2 44 34 44 24c0-1.3-.1-2.6-.4-3.9z"/></svg>
+      Continue with Google
+    </button>
+    <div class="auth-note"><b>Demo sign-in only.</b> Real Google authentication is not connected yet, so this does not sign you in to Google and collects no password. It saves a demo session in this browser only. Real Google sign-in wires at launch with backend auth.</div>
+    <div class="divider">or continue with email</div>
+    <form id="emailAuthForm" novalidate>
+      <div class="field"><label for="authName">Name</label><input id="authName" type="text" placeholder="Your name" autocomplete="name" value="Demo Customer"></div>
+      <div class="field"><label for="authEmail">Email</label><input id="authEmail" type="email" placeholder="you@example.com" autocomplete="email" value="demo@handoff.example"></div>
+      <button class="btn btn-navy" type="submit" style="width:100%">Continue with email — demo</button>
+      <p class="qnote" style="margin-top:10px">No password here. At launch this becomes a secure email link or Google sign-in.</p>
+    </form>
+    <div id="myPanel" style="display:none">
+      <h3 style="color:var(--navy);margin:22px 0 4px">My HandOffs</h3>
+      <p class="auth-sub" id="mySub">Your demo account is ready.</p>
+      <div class="my-list">
+        <div class="my-item"><b>No HandOffs yet</b><span>Book your first Send, Pick up, Return, or Exchange and it will show here at launch.</span></div>
+        <div class="my-item"><b id="myRole">Customer account</b><span id="myCity">Location based · city follows your booking city.</span></div>
+      </div>
+      <a class="btn btn-orange" href="#book" id="myBookBtn" style="width:100%;margin-top:16px">Book a HandOff</a>
+    </div>
+  </div>
+</div>
 <footer><div class="wrap">
   <div class="foot">
     <div>
@@ -506,7 +597,7 @@ textarea{min-height:auto}
       <div><b>Company</b><a href="#cities">Cities</a><a href="#courier">Drive</a><a href="#faq">FAQ</a></div>
     </div>
   </div>
-  <div class="legal"><span>© 2026 HandOff. Private demo, simulations labeled. No live charges.</span><span>Flat by distance · PIN + photo proof · Tips 100% to couriers</span></div>
+  <div class="legal"><span>© 2026 HandOff. Private demo, simulations labeled. Demo sign-in only; real Google sign-in wires at launch with backend auth. No live charges.</span><span>Flat by distance · PIN + photo proof · Tips 100% to couriers</span></div>
 </div></footer>
 <script>
 // Exact HandOff tiers: [inclusive mile cap, courier pay cents, HandOff fee cents]
@@ -648,6 +739,73 @@ $("reviewForm").addEventListener("submit",e=>{
   s.innerHTML = "<b>Demo review added above.</b> Nothing was submitted, stored, or published. At launch this posts only after a verified completed delivery.";
 });
 renderReviews();
+</script>
+
+<script>
+// Demo auth only: no real Google OAuth backend yet, no passwords collected, localStorage session only.
+(function(){
+  const KEY="handoffDemoSession";
+  const $=id=>document.getElementById(id);
+  let authMode="login", role="customer";
+  const esc=t=>String(t||"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+  function session(){ try{return JSON.parse(localStorage.getItem(KEY)||"null")}catch(e){return null} }
+  function save(s){ localStorage.setItem(KEY,JSON.stringify(s)); render(); }
+  function openAuth(mode,showMy){
+    authMode=mode||authMode; syncSeg();
+    $("myPanel").style.display=showMy?"block":"none";
+    $("authOverlay").classList.add("open");
+    document.body.style.overflow="hidden";
+  }
+  function closeAuth(){ $("authOverlay").classList.remove("open"); document.body.style.overflow=""; $("accountMenu").classList.remove("open"); }
+  function syncSeg(){
+    $("segLogin").classList.toggle("active",authMode==="login");
+    $("segSignup").classList.toggle("active",authMode==="signup");
+    $("roleCustomer").classList.toggle("active",role==="customer");
+    $("roleCourier").classList.toggle("active",role==="courier");
+    $("authTitle").textContent=authMode==="signup"?"Create your HandOff account":"Welcome back";
+    $("authSub").textContent=role==="courier"?"Courier account: see pay before you accept, tips 100% yours.":"Log in or sign up in seconds. Book faster, track every handoff, and rate after delivery.";
+  }
+  function signIn(provider){
+    const name=($("authName").value.trim()||"Demo Customer").slice(0,60);
+    const email=($("authEmail").value.trim()||"demo@handoff.example").slice(0,120);
+    save({name,email,role,provider,mode:authMode,at:new Date().toISOString()});
+    openAuth(authMode,true);
+  }
+  function render(){
+    const s=session();
+    $("authActions").style.display=s?"none":"flex";
+    $("accountBox").classList.toggle("on",!!s);
+    if(s){
+      $("accountAvatar").textContent=(s.name||"D").trim()[0].toUpperCase();
+      $("accountName").textContent=s.name.split(" ")[0];
+      $("accountEmail").textContent=s.name+" · "+s.email+" · "+(s.role==="courier"?"Courier":"Customer")+" · demo";
+      $("bookName").value=s.name;
+      $("bookNameHint").textContent="Signed in as "+s.name+" (demo). Booking name filled for you.";
+      $("mySub").textContent="Signed in as "+s.name+" via "+(s.provider==="google"?"Google (demo)":"email (demo)")+".";
+      $("myRole").textContent=s.role==="courier"?"Courier account":"Customer account";
+      const cityEl=$("citySelect"); if(cityEl&&cityEl.value&&!cityEl.value.startsWith("__"))$("myCity").textContent="Home city in this demo: "+cityEl.value+". Location based anywhere HandOff launches.";
+    }else{
+      $("bookNameHint").textContent="Log in with Google for a faster booking. Demo sign-in only for now.";
+    }
+  }
+  document.querySelectorAll("[data-auth-open]").forEach(b=>b.addEventListener("click",()=>openAuth(b.dataset.authOpen,false)));
+  $("authClose").addEventListener("click",closeAuth);
+  $("authOverlay").addEventListener("click",e=>{if(e.target.id==="authOverlay")closeAuth()});
+  document.addEventListener("keydown",e=>{if(e.key==="Escape")closeAuth()});
+  $("segLogin").addEventListener("click",()=>{authMode="login";syncSeg()});
+  $("segSignup").addEventListener("click",()=>{authMode="signup";syncSeg()});
+  $("roleCustomer").addEventListener("click",()=>{role="customer";syncSeg()});
+  $("roleCourier").addEventListener("click",()=>{role="courier";syncSeg()});
+  $("googleBtn").addEventListener("click",()=>signIn("google"));
+  $("emailAuthForm").addEventListener("submit",e=>{e.preventDefault();signIn("email")});
+  $("accountBtn").addEventListener("click",e=>{e.stopPropagation();const m=$("accountMenu");m.classList.toggle("open");$("accountBtn").setAttribute("aria-expanded",m.classList.contains("open"))});
+  document.addEventListener("click",e=>{if(!$("accountBox").contains(e.target))$("accountMenu").classList.remove("open")});
+  $("myHandoffsBtn").addEventListener("click",()=>openAuth("login",true));
+  $("myBookBtn").addEventListener("click",closeAuth);
+  $("signOutBtn").addEventListener("click",()=>{localStorage.removeItem(KEY);$("bookName").value="";closeAuth();render()});
+  const ba=$("bottomAccount"); if(ba)ba.addEventListener("click",e=>{e.preventDefault();session()?openAuth("login",true):openAuth("login",false)});
+  syncSeg(); render();
+})();
 </script>
 </body>
 </html>
