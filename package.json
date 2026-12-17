@@ -1,0 +1,1 @@
+{"description":"HandOff — location based courier service. Private demo: simulated booking and payments, Stripe test mode only. Separate from LeapX.","engines":{"node":">=18"},"name":"handoff","private":true,"scripts":{"dev":"npx vercel dev","start":"python3 -m http.server 8792 --directory .","test":"node tests/run.js"},"version":"0.1.0"}

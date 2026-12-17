@@ -1,0 +1,248 @@
+# HandOff API
+
+Serverless API routes for HandOff, served by Vercel from `api/`. HandOff is
+separate from LeapX; these endpoints share nothing with LeapX.
+
+**Status: demo.** Until the launch checklist is complete, responses may come
+from simulated/demo data, sign in may be the demo flow, and payments run in
+Stripe **test mode** only. No live charges and no real courier dispatch.
+
+## Conventions
+
+- Base path: `/api`. All request and response bodies are JSON.
+- Authenticated routes use the session established by `/api/auth/google`
+  (server side session cookie). Role checks (customer, courier, admin) are
+  enforced server side on every route; the client never assigns its own role.
+- Money in the API is integer cents, e.g. `totalCents: 1449` is $14.49.
+  Pricing tiers are exact and flat by distance; see the README pricing table.
+- Errors return a non 2xx status with a JSON body:
+
+  ```json
+  { "error": "human readable message" }
+  ```
+
+  Common statuses: `400` invalid input, `401` not signed in, `403` wrong
+  role or not your job, `404` not found, `409` job state does not allow the
+  action (for example accepting a job that is already taken).
+
+## Endpoints
+
+### Quote
+
+#### `GET /api/quote`
+
+Return the exact pricing tiers (`tiers`, `currency: "usd"`).
+
+#### `POST /api/quote`
+
+Price a trip by distance before booking.
+
+Request:
+
+```json
+{ "miles": 7.2, "tipCents": 300 }
+```
+
+`tipCents` is optional and goes 100% to the courier.
+
+Response `200`:
+
+```json
+{
+  "quote": {
+    "miles": 7.2,
+    "tierCap": 8,
+    "courierPayCents": 1100,
+    "handoffFeeCents": 349,
+    "tipCents": 300,
+    "totalCents": 1749,
+    "courierTotalCents": 1400,
+    "approvalRequired": false
+  },
+  "currency": "usd"
+}
+```
+
+Mile caps are inclusive (3/5/8/10/15/20/25/30 mi; courier pay
+$6/$8/$11/$14/$19/$25/$31/$37; HandOff fee
+$2.99/$2.99/$3.49/$3.99/$4.99/$5.99/$6.99/$7.99; total is courier pay plus
+HandOff fee, plus any tip). Trips over 30 mi return
+`"approvalRequired": true` and no auto price; they need approval before
+booking.
+
+### Jobs
+
+#### `GET /api/jobs`
+
+List jobs visible to the signed in user: a customer sees their own jobs, a
+courier sees jobs available to accept plus their assigned jobs, an admin sees
+all. Optional query filters such as `?status=` may narrow the list.
+
+Response `200`:
+
+```json
+{ "jobs": [ { "id": "job_123", "type": "send", "status": "open" } ] }
+```
+
+#### `POST /api/jobs`
+
+Create a job. Requires sign in as a customer.
+
+Request:
+
+```json
+{
+  "type": "send",
+  "pickupAddress": "1200 Main St",
+  "dropoffAddress": "4500 Oak Ave",
+  "distanceMiles": 7.2,
+  "itemDescription": "Sealed box, fragile",
+  "tip": 3.00
+}
+```
+
+`type` is one of `send`, `pickup`, `return`, `exchange`. The server reprices
+the trip from the pricing tiers; client supplied prices are never trusted.
+Pickup and delivery PINs are generated server side and are never returned to
+the courier.
+
+Response `201`: the created job, including `id`, `status`, and the priced
+`courierPayCents`, `handoffFeeCents`, `tipCents`, and `totalCents`.
+
+#### `GET /api/jobs/:id`
+
+Fetch one job the signed in user is allowed to see (the customer who booked
+it, the assigned courier, an eligible courier for an open job, or an admin).
+PIN values are only ever shown to the customer who owns the job.
+
+#### `PATCH /api/jobs/:id`
+
+Perform an action on a job. The `action` field selects the transition;
+invalid transitions for the job's current status return `409`, and actions by
+the wrong role or user return `403`.
+
+| `action`        | Who      | Meaning                                                                 |
+| --------------- | -------- | ----------------------------------------------------------------------- |
+| `accept`        | Courier  | Accept an open job (`courierId` required, `courierName` optional)       |
+| `verify-pickup-pin`   | Courier | Confirm pickup with the pickup PIN (`pin`); moves job to `picked_up` |
+| `verify-delivery-pin` | Courier | Confirm delivery with the recipient PIN (`pin`); moves job to `delivered` |
+| `photo-proof`   | Courier  | Attach photo proof metadata (`fileName` or `photoUrl`, optional `stage`, `note`) |
+| `status`        | Courier/admin | Advance job status along allowed transitions (e.g. `en_route_pickup`, `in_transit`, `cancelled`); pickup/delivery only via PIN |
+| `dispute`       | Customer/courier | Open a dispute on the job with a `reason`                       |
+| `change-request` | Customer | Request a change (`message` or `changes`); stays pending approval      |
+
+Examples:
+
+```json
+{ "action": "accept", "courierId": "courier_123" }
+{ "action": "verify-pickup-pin", "pin": "4821" }
+{ "action": "photo-proof", "stage": "delivery", "photoUrl": "https://..." }
+{ "action": "status", "status": "in_transit" }
+{ "action": "dispute", "reason": "Item arrived damaged" }
+{ "action": "change-request", "message": "Please use the side door" }
+```
+
+A wrong PIN is rejected and does not advance the job. Response `200`: the
+updated job.
+
+### Tracking
+
+#### `GET /api/tracking?token=<trackingToken>&pin=<pin>`
+
+Guest tracking for a job. Both the job's tracking token and a valid pickup
+or recipient PIN are required; a bad token and a bad PIN return the same
+`404` so neither is leaked. Returns the masked job view (`tracking`) with
+status and timeline. In the demo the courier movement is simulated; real GPS
+position and ETA arrive with the production tracking build.
+
+### Reviews
+
+#### `GET /api/reviews`
+
+List public reviews, newest first. Optional `?courierId=` or `?jobId=`
+filters. Demo sample reviews must stay labeled as demo until real completed
+jobs produce real reviews.
+
+#### `POST /api/reviews`
+
+Leave a review for a completed job. Requires sign in as the customer who
+booked the job; one review per job.
+
+```json
+{ "jobId": "job_123", "rating": 5, "comment": "Fast and careful." }
+```
+
+`rating` is an integer from 1 to 5. Response `201`: the created review.
+
+### Waitlist
+
+#### `POST /api/waitlist`
+
+Join the waitlist for a city that has not launched yet.
+
+```json
+{ "email": "person@example.com", "city": "Phoenix", "role": "customer" }
+```
+
+`role` is `customer` or `courier`. Response `201` on signup; joining twice
+with the same email and city does not create a duplicate.
+
+#### `GET /api/waitlist`
+
+Admin only: list waitlist signups, optionally filtered with `?city=`.
+Returns `403` for non admin users.
+
+### Auth
+
+#### `GET /api/auth/session`
+
+Return auth/payment configuration state (no secrets):
+
+```json
+{ "config": { "googleConfigured": false, "stripeConfigured": false, "demoMode": true } }
+```
+
+#### `POST /api/auth/session`
+
+Demo sign in only, while the demo flow is enabled: creates a demo user and
+session from `name`, `email`, and `role`, and returns `user`,
+`sessionToken`, and `demoMode: true`. This is not production authentication;
+it must be removed or hard disabled in production and replaced by real
+Google auth with server side role assignment (see
+`docs/LAUNCH_CHECKLIST.md`).
+
+#### `GET /api/auth/google`
+
+Start Google sign in: redirects the browser to Google's OAuth consent screen
+using `GOOGLE_CLIENT_ID` and `GOOGLE_REDIRECT_URI`.
+
+#### `GET /api/auth/google-callback`
+
+Google OAuth callback. Exchanges the authorization code server side using
+`GOOGLE_CLIENT_SECRET`, creates or loads the user, establishes the server
+side session, and redirects back into the app. The redirect URI registered
+in the Google console must match `GOOGLE_REDIRECT_URI` exactly.
+
+### Payments
+
+#### `POST /api/payments/checkout`
+
+Create a Stripe Checkout session for a job, in **test mode** while HandOff is
+a demo (`STRIPE_SECRET_KEY` must be an `sk_test_...` key). Requires sign in
+as the customer who booked the job. The amount is priced server side from
+the job; client supplied amounts are never trusted.
+
+```json
+{ "jobId": "job_123" }
+```
+
+Response `200`:
+
+```json
+{ "checkoutUrl": "https://checkout.stripe.com/...", "sessionId": "cs_test_..." }
+```
+
+Redirect the customer to `checkoutUrl`. Payment confirmation is verified
+server side (Stripe webhook signed with `STRIPE_WEBHOOK_SECRET`, plus Connect
+payout to the courier at launch); a browser redirect back from Stripe alone
+never marks a job paid.

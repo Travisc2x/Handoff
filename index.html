@@ -271,6 +271,48 @@ textarea{min-height:auto}
  .auth-sheet{border-radius:28px 28px 0 0;padding:26px 20px calc(26px + env(safe-area-inset-bottom))}
  .bottom-nav{grid-template-columns:repeat(5,1fr)}
 }
+
+/* Full app sections: booking steps, My HandOffs, tracking, courier, admin (demo) */
+.nav nav{overflow-x:auto;white-space:nowrap;scrollbar-width:none}.nav nav::-webkit-scrollbar{display:none}
+.steps{display:flex;gap:8px;margin-bottom:20px}
+.step-dot{flex:1;display:flex;align-items:center;gap:9px;background:var(--soft);border:1.5px solid var(--line);border-radius:999px;padding:9px 13px;font-weight:800;font-size:13.5px;color:var(--muted)}
+.step-dot i{width:27px;height:27px;flex:0 0 27px;border-radius:50%;background:#fff;border:1.5px solid var(--line);display:grid;place-items:center;font-style:normal;color:var(--navy)}
+.step-dot.active{border-color:var(--orange);background:#fff1e6;color:#c24a00}.step-dot.active i{background:var(--orange);border-color:var(--orange);color:#fff}
+.step-dot.done{color:var(--green)}.step-dot.done i{background:var(--green);border-color:var(--green);color:#fff}
+.step-panel{display:none}.step-panel.on{display:block}
+.step-actions{display:flex;gap:10px;margin-top:6px}.step-actions .btn{flex:1}
+.review-box{background:var(--soft);border:1px solid var(--line);border-radius:18px;padding:18px;margin-bottom:16px}
+.review-box .qrow:last-child{border:0}
+.pay-demo{border:1.5px dashed #ffc9a8;background:#fff7f0;border-radius:18px;padding:16px;margin-bottom:16px;color:#7a3a08;font-size:14.5px;line-height:1.55}
+.app-head{display:flex;justify-content:space-between;align-items:flex-end;gap:18px;flex-wrap:wrap;margin-bottom:26px}
+.app-head h2{margin:8px 0 8px}.app-head p{color:var(--muted);margin:0;max-width:640px;line-height:1.6}
+.job-grid,.offer-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.job-card,.offer-card{background:#fff;border:1px solid var(--line);border-radius:24px;padding:24px;box-shadow:0 8px 24px rgba(6,19,53,.05)}
+.job-card h3,.offer-card h3{margin:10px 0 6px;color:var(--navy);font-size:18px}
+.job-card p,.offer-card p{color:var(--muted);font-size:14.5px;line-height:1.55;margin:6px 0}
+.badge{display:inline-flex;padding:5px 10px;border-radius:999px;font-size:11.5px;font-weight:900;letter-spacing:.05em;text-transform:uppercase;background:#eef1f8;color:var(--muted)}
+.badge.open{background:#fff1e6;color:#c24a00}.badge.active{background:#e8efff;color:var(--navy)}.badge.done{background:#e6f6ef;color:var(--green)}.badge.dispute{background:#fdecec;color:#b42318}
+.pin-row{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.pin-chip{background:var(--navy);color:#fff;border-radius:12px;padding:8px 12px;font-size:13px;font-weight:800}.pin-chip b{color:#ffb38a;letter-spacing:.12em}
+.timeline{display:flex;margin:18px 0 6px}
+.tl{flex:1;text-align:center;position:relative;font-size:11px;font-weight:800;color:var(--muted);padding-top:20px;line-height:1.3}
+.tl:before{content:"";position:absolute;top:6px;left:0;right:0;height:3px;background:#e6e9f2}
+.tl:first-child:before{left:50%}.tl:last-child:before{right:50%}
+.tl i{position:absolute;top:0;left:50%;transform:translateX(-50%);width:15px;height:15px;border-radius:50%;background:#fff;border:3px solid #d8deeb;z-index:1}
+.tl.done{color:var(--navy)}.tl.done:before{background:var(--orange)}.tl.done i{border-color:var(--orange);background:var(--orange)}
+.form-card{background:#fff;border:1px solid var(--line);border-radius:26px;padding:30px;box-shadow:0 18px 44px rgba(6,19,53,.07)}
+.split{display:grid;grid-template-columns:1fr 1fr;gap:22px;align-items:start}
+.table-wrap{overflow-x:auto;background:#fff;border:1px solid var(--line);border-radius:22px}
+.admin-table{width:100%;border-collapse:collapse;min-width:820px}
+.admin-table th{background:var(--navy);color:#fff;text-align:left;padding:15px 16px;font-size:13.5px}
+.admin-table td{padding:14px 16px;border-top:1px solid var(--line);font-size:14.5px;vertical-align:top}
+.admin-table td b{color:var(--navy)}
+.mini-btn{border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:8px 13px;font-weight:800;cursor:pointer;color:var(--navy);margin:2px 4px 2px 0;font-size:13px}
+.mini-btn:hover{border-color:var(--orange);color:#c24a00}.mini-btn:disabled{opacity:.5;cursor:not-allowed}
+.offer-pay{font-size:34px;font-weight:900;color:var(--orange);letter-spacing:-.03em}
+.empty{border:1.5px dashed var(--line);border-radius:22px;padding:34px;text-align:center;color:var(--muted);background:#fff}
+.source-note{font-size:12.5px;color:var(--muted);font-weight:700;margin-top:10px}
+@media(max-width:920px){.job-grid,.offer-grid,.split{grid-template-columns:1fr}.steps{flex-direction:column}}
 </style>
 </head>
 <body>
@@ -280,7 +322,7 @@ textarea{min-height:auto}
     <svg width="44" height="44" viewBox="0 0 64 64" role="img" aria-label="HandOff folded H logo"><path d="M8 6h15l7 18-7 6H8z" fill="#FF6200"/><path d="M56 6H41l-7 18 7 6h15z" fill="#c24a00"/><path d="M8 58h15l7-18-7-6H8z" fill="#FF8a3d"/><path d="M56 58H41l-7-18 7-6h15z" fill="#FF6200"/><path d="M18 32h22m0 0-7-7m7 7-7 7" stroke="#061335" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M46 32H24" stroke="#fff" stroke-width="2.4" stroke-linecap="round" opacity=".0"/></svg>
     <span class="wordmark">Hand<span>Off</span></span>
   </a>
-  <nav><a href="#book">Book</a><a href="#reviews">Reviews</a><a href="#how">How it works</a><a href="#pricing">Pricing</a><a href="#cities">Cities</a><a href="#courier">Drive</a><a href="#faq">FAQ</a></nav>
+  <nav><a href="#book">Book</a><a href="#my-handoffs">My HandOffs</a><a href="#tracking">Track</a><a href="#reviews">Reviews</a><a href="#pricing">Pricing</a><a href="#cities">Cities</a><a href="#courier-offers">Courier offers</a><a href="#admin">Admin demo</a><a href="#faq">FAQ</a></nav>
   <div class="spacer"></div>
   <div class="auth-actions" id="authActions">
     <button class="btn btn-ghost" type="button" data-auth-open="login">Log in</button>
@@ -365,6 +407,14 @@ textarea{min-height:auto}
   <div class="sec-head"><div class="kicker">Book in under a minute</div><h2>What are we handing off?</h2><p>Pick a mode, set the distance, see the exact flat price before you commit. The price you see is the price you pay, plus any tip you choose.</p></div>
   <div class="booking"><div class="booking-inner">
     <form id="bookForm" novalidate>
+      <div class="steps" aria-label="Booking steps">
+        <div class="step-dot active" data-dot="1"><i>1</i>Mode + route</div>
+        <div class="step-dot" data-dot="2"><i>2</i>Item + people</div>
+        <div class="step-dot" data-dot="3"><i>3</i>Review + pay demo</div>
+      </div>
+      <div class="step-panel on" data-panel="1"><div class="step-actions"><button type="button" class="btn btn-navy" data-next="2">Continue: item + people</button></div></div>
+      <div class="step-panel" data-panel="2"><div class="step-actions"><button type="button" class="btn btn-ghost" data-next="1">Back</button><button type="button" class="btn btn-navy" data-next="3">Continue: review + pay</button></div></div>
+      <div class="step-panel" data-panel="3"><div class="step-actions"><button type="button" class="btn btn-ghost" data-next="2">Back</button></div></div>
       <div class="tabs" role="tablist" aria-label="HandOff mode">
         <button type="button" class="tab active" data-mode="Send">Send</button>
         <button type="button" class="tab" data-mode="Pick up">Pick up</button>
@@ -388,9 +438,20 @@ textarea{min-height:auto}
         <div class="field"><label for="size">Size</label><select id="size"><option>Envelope / small</option><option>Medium box</option><option>Large / bulky</option></select></div>
       </div>
       <div class="field"><label for="notes">Courier instructions <span class="hint">(optional)</span></label><textarea id="notes" rows="2" placeholder="Gate code, meet at front desk, fragile…"></textarea></div>
+      <div id="peopleFields">
+        <div class="two">
+          <div class="field"><label for="pickupContact">Pickup contact</label><input id="pickupContact" type="text" placeholder="Who hands it to the courier?"></div>
+          <div class="field"><label for="recipientName">Recipient name</label><input id="recipientName" type="text" placeholder="Who receives it?"></div>
+        </div>
+        <div class="field"><label for="recipientPhone">Recipient phone <span class="hint">(for the tracking link at launch)</span></label><input id="recipientPhone" type="tel" placeholder="555 010 1234" autocomplete="tel"></div>
+      </div>
+      <div id="reviewPay">
+        <div class="review-box" id="reviewBox" aria-live="polite"></div>
+        <div class="pay-demo"><b>Pay demo.</b> No card is collected and nothing is charged. At launch this step is secure card payment, held until delivery is PIN and photo verified. Tips go 100% to your courier.</div>
+      </div>
       <button class="btn btn-orange" type="submit" style="width:100%;padding:16px;font-size:16px" id="bookBtn">Book this HandOff — demo</button>
       <div class="success" id="bookSuccess" role="status"></div>
-      <p class="qnote" style="margin-top:12px">Demo only. Submitting here creates nothing real, charges nothing, and dispatches no courier. Separate payer, pickup contact, and recipient details are collected in the full booking flow at launch.</p>
+      <p class="qnote" style="margin-top:12px">Demo only. Submitting tries the HandOff API and falls back to a demo job saved in this browser. Nothing is charged and no real courier is dispatched.</p>
     </form>
     <aside class="quote" aria-live="polite">
       <h3>Your flat price</h3>
@@ -406,6 +467,7 @@ textarea{min-height:auto}
       </div>
       <div class="qtotal"><span>Total</span><b id="qTotal">$14.49</b></div>
       <p class="qnote" id="qNote">Before tip: <b>$14.49</b>. Flat tier pricing, no surge, no percentage surprises.</p>
+      <p class="source-note" id="quoteSource">Quote source: local demo pricing. Example: 7.2 mi = $14.49 before tip.</p>
       <div class="alert" id="overAlert"><b>Over 30 miles needs approval.</b><br>Longer HandOffs are quoted and approved case by case so the courier is paid fairly. Request approval in the full flow at launch.</div>
     </aside>
   </div></div>
@@ -467,7 +529,7 @@ textarea{min-height:auto}
       <div class="bar-row"><span>Care</span><div class="bar"><i id="barCare" style="width:94%"></i></div><span id="barCareVal">4.7</span></div>
       <div class="bar-row"><span>Comms</span><div class="bar"><i id="barComms" style="width:92%"></i></div><span id="barCommsVal">4.6</span></div>
       <p class="qnote">Demo sample breakdown. Real scores will only come from completed jobs with PIN and photo proof, so a review is tied to a verified delivery.</p>
-      <span class="verified">✓ Verified delivery badge at launch</span>
+      <span class="verified">✓ Verified delivery badge at launch</span> <span class="demo-tag">Samples above are not verified</span>
     </div>
   </div>
 
@@ -497,7 +559,7 @@ textarea{min-height:auto}
   <div class="city-grid" id="cityGrid"></div>
   <form id="waitForm" style="max-width:640px;margin:36px auto 0;background:#fff;border:1px solid var(--line);border-radius:22px;padding:28px">
     <h3 style="margin:0 0 6px;color:var(--navy)">Request HandOff in your city</h3>
-    <p class="qnote" style="margin:0 0 18px">Demo form. Nothing is submitted or stored yet. At launch this joins the real waitlist for your city.</p>
+    <p class="qnote" style="margin:0 0 18px">Demo form. It tries the HandOff waitlist API and falls back to saving in this browser only.</p>
     <div class="two">
       <div class="field"><label for="wCity">City</label><input id="wCity" type="text" placeholder="Your city" required></div>
       <div class="field"><label for="wEmail">Email</label><input id="wEmail" type="email" placeholder="you@example.com" required></div>
@@ -513,7 +575,7 @@ textarea{min-height:auto}
       <div class="kicker" style="color:#ffb38a;font-weight:900;letter-spacing:.14em;text-transform:uppercase;font-size:12.5px">Drive with HandOff</div>
       <h2>Know the pay before you accept.</h2>
       <p>Every offer shows the full courier pay up front, tips are 100% yours, and acceptance is atomic so a job is yours alone once you take it. Drive in your city, on your schedule.</p>
-      <div class="hero-cta"><a class="btn btn-orange" href="#cities" style="padding:15px 26px">Apply to drive — demo</a></div>
+      <div class="hero-cta"><a class="btn btn-orange" href="#courier-onboarding" style="padding:15px 26px">Apply to drive — demo</a> <a class="btn btn-ghost" href="#courier-offers" style="padding:15px 26px">See demo offers</a></div>
       <p style="font-size:13.5px;color:#93a3c9">Demo only. Courier identity, insurance, and background checks are part of real onboarding at launch.</p>
       <div class="courier-rating"><span class="demo-tag">Demo sample</span><div style="margin-top:10px"><span class="stars">★★★★★</span> <b id="courierRating">4.9 courier rating in Kansas City</b></div><p style="font-size:14px;margin:8px 0 0">Sample only. At launch, courier ratings come from verified completed deliveries: speed, accuracy, care, and communication.</p></div>
     </div>
@@ -525,6 +587,69 @@ textarea{min-height:auto}
       <div class="row" style="border:0"><span>Tips</span><b>100% yours</b></div>
     </div>
   </div>
+</div></section>
+
+
+<section id="my-handoffs" class="soft"><div class="wrap">
+  <div class="app-head"><div><span class="demo-tag">Demo app</span><h2>My HandOffs</h2><p>Your demo jobs, from the HandOff API when it is available and from this browser when it is not. Sample jobs are labeled. No real deliveries happen here.</p></div>
+  <button class="btn btn-ghost" type="button" id="refreshMy">Refresh jobs</button></div>
+  <div class="job-grid" id="myJobs" aria-live="polite"></div>
+  <p class="source-note" id="mySource"></p>
+</div></section>
+
+<section id="tracking"><div class="wrap">
+  <div class="split">
+    <form class="form-card" id="trackingForm">
+      <span class="demo-tag">Demo tracking</span>
+      <h2 style="font-size:34px">Track a HandOff</h2>
+      <p class="qnote">Enter the tracking token and either PIN from a demo booking. This calls the tracking API and falls back to demo jobs saved in this browser. At launch the recipient gets a private expiring tracking link, no account needed.</p>
+      <div class="field"><label for="trackToken">Tracking token</label><input id="trackToken" type="text" placeholder="HO-XXXXXX" autocomplete="off"></div>
+      <div class="field"><label for="trackPin">PIN</label><input id="trackPin" type="text" inputmode="numeric" placeholder="4 digit PIN" autocomplete="off"></div>
+      <button class="btn btn-orange" type="submit" style="width:100%">Track — demo</button>
+    </form>
+    <div class="form-card" id="trackResult" aria-live="polite">
+      <span class="badge active">How tracking works</span>
+      <h3 style="color:var(--navy);margin:14px 0 8px">Booked, picked up, delivered. Verified each step.</h3>
+      <p class="qnote">Live GPS, courier arrival alerts, and photo proof appear here at launch. In this demo, book a HandOff above and use its token and PIN, or open one from My HandOffs.</p>
+      <div class="timeline" aria-hidden="true"><div class="tl done"><i></i>Booked</div><div class="tl"><i></i>Courier assigned</div><div class="tl"><i></i>Picked up</div><div class="tl"><i></i>On the way</div><div class="tl"><i></i>Delivered</div></div>
+    </div>
+  </div>
+</div></section>
+
+<section id="courier-offers" class="soft"><div class="wrap">
+  <div class="app-head"><div><span class="demo-tag">Courier dashboard demo</span><h2>Offers near you</h2><p>Demo offers with full pay and miles up front. Tips are 100% yours. Accepting is atomic: once a job is taken, it is gone for everyone else.</p></div></div>
+  <div class="offer-grid" id="offersGrid" aria-live="polite"></div>
+  <div class="success" id="offerMsg" role="status"></div>
+  <div class="split" style="margin-top:34px" id="courier-onboarding">
+    <form class="form-card" id="courierForm">
+      <span class="demo-tag">Courier onboarding demo</span>
+      <h2 style="font-size:32px">Drive with HandOff</h2>
+      <p class="qnote">Demo application. It tries the waitlist API as a courier signup and falls back to this browser. Identity, insurance, and background checks are part of real onboarding at launch.</p>
+      <div class="field"><label for="cName">Full name</label><input id="cName" type="text" placeholder="Your name" required></div>
+      <div class="two">
+        <div class="field"><label for="cCity">City</label><input id="cCity" type="text" placeholder="Kansas City" required></div>
+        <div class="field"><label for="cVehicle">Vehicle</label><select id="cVehicle"><option>Car</option><option>SUV / truck</option><option>Motorcycle / scooter</option><option>Bike</option></select></div>
+      </div>
+      <div class="field"><label for="cPhone">Phone</label><input id="cPhone" type="tel" placeholder="555 010 1234" required></div>
+      <button class="btn btn-orange" type="submit" style="width:100%">Apply to drive — demo</button>
+      <div class="success" id="courierSuccess" role="status"></div>
+    </form>
+    <div class="form-card">
+      <span class="badge done">Courier pay</span>
+      <h3 style="color:var(--navy);margin:14px 0 8px">Know the pay before you accept.</h3>
+      <p class="qnote">Example: a 7.2 mi offer pays the courier $11.00, the customer total is $14.49 before tip, and any tip is 100% yours. One courier accepts each job atomically, so a taken job can never be double booked.</p>
+      <div class="pin-row"><span class="pin-chip">Pickup PIN <b>verified</b></span><span class="pin-chip">Delivery PIN <b>verified</b></span><span class="pin-chip">Photo proof <b>every job</b></span></div>
+    </div>
+  </div>
+</div></section>
+
+<section id="admin"><div class="wrap">
+  <div class="app-head"><div><span class="demo-tag">Admin preview · demo only</span><h2>Dispatch and disputes</h2><p>A preview of the HandOff operations view using demo jobs only. No real customers, couriers, payments, or disputes are shown or changed here.</p></div></div>
+  <div class="table-wrap"><table class="admin-table" aria-label="Demo admin dispatch table">
+    <thead><tr><th>Job</th><th>Route</th><th>Miles / total</th><th>Status</th><th>Dispute</th><th>Actions</th></tr></thead>
+    <tbody id="adminBody"></tbody>
+  </table></div>
+  <div class="success" id="adminMsg" role="status"></div>
 </div></section>
 
 <section id="faq" class="soft"><div class="wrap">
@@ -544,7 +669,7 @@ textarea{min-height:auto}
 
 
 <div class="sticky-bar" aria-label="Quick booking"><div class="sb-price"><small id="sbSub">Total before tip · demo</small><b id="sbTotal">$14.49</b></div><a class="btn btn-orange" href="#book">Book</a></div>
-<nav class="bottom-nav" aria-label="HandOff"><a href="#top"><span>⌂</span>Home</a><a href="#book"><span>＋</span>Book</a><a href="#reviews"><span>★</span>Reviews</a><a href="#pricing"><span>$</span>Pricing</a><a href="#" id="bottomAccount"><span>●</span>Account</a></nav>
+<nav class="bottom-nav" aria-label="HandOff"><a href="#top"><span>⌂</span>Home</a><a href="#book"><span>＋</span>Book</a><a href="#my-handoffs"><span>▦</span>My</a><a href="#tracking"><span>◎</span>Track</a><a href="#" id="bottomAccount"><span>●</span>Account</a></nav>
 <script>
 (function(){var t=document.getElementById('qTotal'),b=document.getElementById('sbTotal'),sub=document.getElementById('quoteSub'),bs=document.getElementById('sbSub');function sync(){if(t&&b)b.textContent=t.textContent;if(sub&&bs)bs.textContent=sub.textContent+' · demo';}sync();if(window.MutationObserver){var o=new MutationObserver(sync);if(t)o.observe(t,{childList:true,characterData:true,subtree:true});if(sub)o.observe(sub,{childList:true,characterData:true,subtree:true});}})();
 </script>
@@ -579,7 +704,7 @@ textarea{min-height:auto}
       <h3 style="color:var(--navy);margin:22px 0 4px">My HandOffs</h3>
       <p class="auth-sub" id="mySub">Your demo account is ready.</p>
       <div class="my-list">
-        <div class="my-item"><b>No HandOffs yet</b><span>Book your first Send, Pick up, Return, or Exchange and it will show here at launch.</span></div>
+        <div class="my-item"><b>Your demo jobs live in My HandOffs</b><span>Book a Send, Pick up, Return, or Exchange and track it with its token and PIN.</span></div>
         <div class="my-item"><b id="myRole">Customer account</b><span id="myCity">Location based · city follows your booking city.</span></div>
       </div>
       <a class="btn btn-orange" href="#book" id="myBookBtn" style="width:100%;margin-top:16px">Book a HandOff</a>
@@ -594,7 +719,7 @@ textarea{min-height:auto}
     </div>
     <div class="foot-links">
       <div><b>Service</b><a href="#book">Book</a><a href="#pricing">Pricing</a><a href="#how">How it works</a><a href="#reviews">Reviews</a></div>
-      <div><b>Company</b><a href="#cities">Cities</a><a href="#courier">Drive</a><a href="#faq">FAQ</a></div>
+      <div><b>Company</b><a href="#cities">Cities</a><a href="#courier">Drive</a><a href="#my-handoffs">My HandOffs</a><a href="#tracking">Track</a><a href="#admin">Admin demo</a><a href="#faq">FAQ</a></div>
     </div>
   </div>
   <div class="legal"><span>© 2026 HandOff. Private demo, simulations labeled. Demo sign-in only; real Google sign-in wires at launch with backend auth. No live charges.</span><span>Flat by distance · PIN + photo proof · Tips 100% to couriers</span></div>
@@ -674,18 +799,8 @@ $("citySelect").addEventListener("change",e=>{
   renderReviews();
   renderQuote();
 });
-$("bookForm").addEventListener("submit",e=>{
-  e.preventDefault();
-  const miles = parseFloat($("miles").value)||0, q = quoteCents(miles);
-  if (!q) return;
-  const s = $("bookSuccess"); s.classList.add("show");
-  s.innerHTML = "<b>Demo booking simulated.</b> " + mode + " in " + city + ", " + miles.toFixed(1) + " mi, " + money(q.total+tipCents) + " total" + (tipCents? " including "+money(tipCents)+" tip, 100% to courier":"") + ". No charge was made and no courier was dispatched.";
-});
-$("waitForm").addEventListener("submit",e=>{
-  e.preventDefault();
-  const s = $("waitSuccess"); s.classList.add("show");
-  s.innerHTML = "<b>Demo only.</b> " + ($("wCity").value||"Your city") + " would join the HandOff waitlist at launch. Nothing was submitted or stored.";
-});
+$("bookForm").addEventListener("submit",e=>{ if(window.HandOffApp){window.HandOffApp.createJob(e);} });
+$("waitForm").addEventListener("submit",e=>{ if(window.HandOffApp){window.HandOffApp.joinWaitlist(e);} });
 renderQuote();
 
 // Demo sample reviews only. HandOff has no real customers yet; these show the launch review system.
@@ -718,7 +833,7 @@ function renderReviews(){
   });
   $("reviewGrid").innerHTML = SAMPLE_REVIEWS.map(x =>
     '<article class="review-card"><div style="display:flex;justify-content:space-between;gap:10px;align-items:center"><span class="stars">'+starText(x.stars)+'</span><span class="demo-tag">Sample</span></div>' +
-    '<p>“'+x.text+'”</p><span class="verified">✓ Verified delivery · demo badge</span>' +
+    '<p>“'+x.text+'”</p><span class="verified">Verified badge at launch · this is a sample, not a verified review</span>' +
     '<div class="review-meta"><div class="avatar">'+x.name[0]+'</div><div><b>'+x.name+'</b><small>'+x.mode+' · '+city+' · sample review</small></div></div></article>'
   ).join("");
 }
@@ -733,7 +848,7 @@ $("reviewForm").addEventListener("submit",e=>{
   const esc = t => t.replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
   const card = document.createElement("article");
   card.className = "review-card";
-  card.innerHTML = '<div style="display:flex;justify-content:space-between;gap:10px;align-items:center"><span class="stars">'+starText(reviewStars)+'</span><span class="demo-tag">Your demo review</span></div><p>“'+esc(text)+'”</p><span class="verified">✓ Verified delivery · demo badge</span><div class="review-meta"><div class="avatar">'+esc(name[0].toUpperCase())+'</div><div><b>'+esc(name)+'</b><small>'+esc($("rMode").value)+' · '+esc(city)+' · not published</small></div></div>';
+  card.innerHTML = '<div style="display:flex;justify-content:space-between;gap:10px;align-items:center"><span class="stars">'+starText(reviewStars)+'</span><span class="demo-tag">Your demo review</span></div><p>“'+esc(text)+'”</p><span class="verified">Verified badge at launch · this is a sample, not a verified review</span><div class="review-meta"><div class="avatar">'+esc(name[0].toUpperCase())+'</div><div><b>'+esc(name)+'</b><small>'+esc($("rMode").value)+' · '+esc(city)+' · not published</small></div></div>';
   $("reviewGrid").prepend(card);
   const s = $("reviewSuccess"); s.classList.add("show");
   s.innerHTML = "<b>Demo review added above.</b> Nothing was submitted, stored, or published. At launch this posts only after a verified completed delivery.";
@@ -800,11 +915,278 @@ renderReviews();
   $("emailAuthForm").addEventListener("submit",e=>{e.preventDefault();signIn("email")});
   $("accountBtn").addEventListener("click",e=>{e.stopPropagation();const m=$("accountMenu");m.classList.toggle("open");$("accountBtn").setAttribute("aria-expanded",m.classList.contains("open"))});
   document.addEventListener("click",e=>{if(!$("accountBox").contains(e.target))$("accountMenu").classList.remove("open")});
-  $("myHandoffsBtn").addEventListener("click",()=>openAuth("login",true));
+  $("myHandoffsBtn").addEventListener("click",()=>{closeAuth();document.getElementById("my-handoffs").scrollIntoView({behavior:"smooth"});});
   $("myBookBtn").addEventListener("click",closeAuth);
   $("signOutBtn").addEventListener("click",()=>{localStorage.removeItem(KEY);$("bookName").value="";closeAuth();render()});
   const ba=$("bottomAccount"); if(ba)ba.addEventListener("click",e=>{e.preventDefault();session()?openAuth("login",true):openAuth("login",false)});
   syncSeg(); render();
+})();
+</script>
+
+<script>
+// HandOff app layer (demo): API first, honest local fallback. No passwords, no real charges.
+(function(){
+  "use strict";
+  const $=id=>document.getElementById(id);
+  const esc=t=>String(t==null?"":t).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+  const money=c=>"$"+(Number(c||0)/100).toFixed(2);
+  const TIERS=[[3,600,299],[5,800,299],[8,1100,349],[10,1400,399],[15,1900,499],[20,2500,599],[25,3100,699],[30,3700,799]];
+  const localQuote=miles=>{for(const t of TIERS){if(miles<=t[0])return{cap:t[0],payCents:t[1],feeCents:t[2],totalCents:t[1]+t[2]};}return null;};
+  const JOBS_KEY="handoffDemoJobsV1", WAIT_KEY="handoffDemoWaitlistV1";
+  const pin=()=>String(Math.floor(1000+Math.random()*9000));
+  const token=()=>"HO-"+Math.random().toString(36).slice(2,8).toUpperCase();
+  const uid=()=>"job-"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+
+  function seed(){
+    const mk=(o)=>Object.assign({id:uid()+Math.random().toString(36).slice(2,5),createdAt:new Date().toISOString(),pickupPin:pin(),deliveryPin:pin(),trackingToken:token(),mine:false,sample:true,dispute:null},o);
+    const q1=localQuote(2.4),q2=localQuote(7.2),q3=localQuote(12.6),q4=localQuote(4.1);
+    return [
+      mk({mode:"Send",city:"Kansas City",pickup:"Demo pickup · Main St area",dropoff:"Demo drop-off · Broadway area",item:"Sealed envelope (sample)",miles:2.4,status:"open",payCents:q1.payCents,feeCents:q1.feeCents,tipCents:0,totalCents:q1.totalCents}),
+      mk({mode:"Pick up",city:"Kansas City",pickup:"Demo store pickup · Plaza area",dropoff:"Demo drop-off · Midtown area",item:"Small box (sample)",miles:7.2,status:"open",payCents:q2.payCents,feeCents:q2.feeCents,tipCents:500,totalCents:q2.totalCents+500}),
+      mk({mode:"Return",city:"Kansas City",pickup:"Demo pickup · Northland area",dropoff:"Demo return point · Zona Rosa area",item:"Boxed return (sample)",miles:12.6,status:"open",payCents:q3.payCents,feeCents:q3.feeCents,tipCents:0,totalCents:q3.totalCents}),
+      mk({mode:"Send",city:"Kansas City",pickup:"Demo pickup · Crossroads area",dropoff:"Demo drop-off · River Market area",item:"Documents (sample)",miles:4.1,status:"delivered",mine:true,payCents:q4.payCents,feeCents:q4.feeCents,tipCents:300,totalCents:q4.totalCents+300,dispute:{status:"open",reason:"Sample dispute: recipient says photo proof was unclear."}})
+    ];
+  }
+  function loadJobs(){
+    try{const j=JSON.parse(localStorage.getItem(JOBS_KEY)||"null");if(Array.isArray(j)&&j.length)return j;}catch(e){}
+    const j=seed();saveJobs(j);return j;
+  }
+  function saveJobs(j){try{localStorage.setItem(JOBS_KEY,JSON.stringify(j));}catch(e){}}
+  let jobs=loadJobs();
+
+  async function api(path,opts){
+    const ctl=("AbortController" in window)?new AbortController():null;
+    const timer=ctl?setTimeout(()=>ctl.abort(),3000):null;
+    try{
+      const r=await fetch(path,Object.assign({headers:{"Content-Type":"application/json"}},opts||{},ctl?{signal:ctl.signal}:{}));
+      let data=null;try{data=await r.json();}catch(e){}
+      if(timer)clearTimeout(timer);
+      return{ok:r.ok,status:r.status,data:data};
+    }catch(e){if(timer)clearTimeout(timer);return{ok:false,status:0,data:null};}
+  }
+  const normJob=(raw,fallback)=>{
+    const j=Object.assign({},fallback||{},raw&&raw.job?raw.job:raw||{});
+    j.id=j.id||(fallback&&fallback.id)||uid();
+    j.status=j.status||"open";
+    j.trackingToken=j.trackingToken||j.tracking_token||(fallback&&fallback.trackingToken)||token();
+    j.pickupPin=String(j.pickupPin||j.pickup_pin||(fallback&&fallback.pickupPin)||pin());
+    j.deliveryPin=String(j.deliveryPin||j.delivery_pin||(fallback&&fallback.deliveryPin)||pin());
+    return j;
+  };
+  const statusLabel=st=>({open:"Open · finding courier",booked:"Booked",accepted:"Courier assigned",assigned:"Courier assigned",picked_up:"Picked up",in_transit:"On the way",delivered:"Delivered",completed:"Delivered",disputed:"Dispute open",cancelled:"Cancelled"}[st]||st);
+  const badgeClass=st=>st==="open"?"open":(st==="delivered"||st==="completed")?"done":st==="disputed"?"dispute":"active";
+  function timeline(st){
+    const idx={open:0,booked:0,accepted:1,assigned:1,picked_up:2,in_transit:3,delivered:4,completed:4,disputed:4}[st]||0;
+    const labels=["Booked","Courier assigned","Picked up","On the way","Delivered"];
+    return '<div class="timeline">'+labels.map((l,i)=>'<div class="tl'+(i<=idx?" done":"")+'"><i></i>'+l+"</div>").join("")+"</div>";
+  }
+  function jobCard(j){
+    return '<article class="job-card"><span class="badge '+badgeClass(j.status)+'">'+esc(statusLabel(j.status))+'</span> '+(j.sample?'<span class="demo-tag">Sample demo job</span>':'<span class="demo-tag">Your demo job</span>')
+      +"<h3>"+esc(j.mode)+" · "+esc(j.city)+"</h3><p>"+esc(j.item)+"</p><p>"+esc(j.pickup)+" → "+esc(j.dropoff)+"</p>"
+      +"<p><b>"+Number(j.miles||0).toFixed(1)+" mi · "+money(j.totalCents)+" total</b>"+(j.tipCents?" incl. "+money(j.tipCents)+" tip, 100% to courier":"")+"</p>"
+      +timeline(j.status)
+      +'<div class="pin-row"><span class="pin-chip">Pickup PIN <b>'+esc(j.pickupPin)+'</b></span><span class="pin-chip">Delivery PIN <b>'+esc(j.deliveryPin)+"</b></span></div>"
+      +'<p>Tracking token <b>'+esc(j.trackingToken)+'</b></p><button type="button" class="mini-btn" data-track="'+esc(j.trackingToken)+'" data-pin="'+esc(j.deliveryPin)+'">Open tracking demo</button></article>';
+  }
+  function renderAll(){
+    const mine=jobs.filter(j=>j.mine);
+    $("myJobs").innerHTML=mine.length?mine.slice().reverse().map(jobCard).join(""):'<div class="empty">No demo HandOffs yet. Book one above and it will appear here with its PINs and tracking token.</div>';
+    const offers=jobs.filter(j=>j.status==="open"||j.takenBy);
+    $("offersGrid").innerHTML=offers.length?offers.map(j=>{
+      const taken=j.status!=="open";
+      return '<article class="offer-card"><span class="badge '+(taken?"done":"open")+'">'+(taken?"Taken":"Open offer")+'</span> <span class="demo-tag">Demo offer</span>'
+        +'<div class="offer-pay">'+money((j.payCents||0)+(j.tipCents||0))+'</div><p><b>'+esc(j.mode)+" · "+Number(j.miles||0).toFixed(1)+" mi</b> · courier pay "+money(j.payCents)+(j.tipCents?" + "+money(j.tipCents)+" tip (100% yours)":"")+" · customer total "+money(j.totalCents)+"</p>"
+        +"<p>"+esc(j.pickup)+" → "+esc(j.dropoff)+"</p><p>"+esc(j.item)+" · "+esc(j.city)+"</p>"
+        +'<button type="button" class="btn '+(taken?"btn-ghost":"btn-orange")+'" style="width:100%" data-accept="'+esc(j.id)+'"'+(taken?" disabled":"")+">"+(taken?"Taken":"Accept offer — demo")+"</button></article>";
+    }).join(""):'<div class="empty">No demo offers right now. Book a HandOff and it becomes an offer here.</div>';
+    $("adminBody").innerHTML=jobs.slice().reverse().map(j=>{
+      const d=j.dispute;
+      return "<tr><td><b>"+esc(j.mode)+"</b><br>"+esc(j.trackingToken)+"<br>"+(j.sample?"Sample demo":"Your demo")+"</td><td>"+esc(j.pickup)+" → "+esc(j.dropoff)+"<br>"+esc(j.item)+"</td><td>"+Number(j.miles||0).toFixed(1)+" mi<br><b>"+money(j.totalCents)+"</b></td>"
+        +'<td><span class="badge '+badgeClass(j.status)+'">'+esc(statusLabel(j.status))+"</span></td>"
+        +"<td>"+(d?('<span class="badge '+(d.status==="open"?"dispute":"done")+'">Dispute '+esc(d.status)+"</span><br>"+esc(d.reason||"")+(d.resolution?"<br>"+esc(d.resolution):"")):"None")+"</td>"
+        +"<td>"+(d&&d.status==="open"?'<button type="button" class="mini-btn" data-resolve="'+esc(j.id)+'" data-for="customer">Resolve for customer</button><button type="button" class="mini-btn" data-resolve="'+esc(j.id)+'" data-for="courier">Resolve for courier</button>':'<span class="qnote">No action</span>')+"</td></tr>";
+    }).join("");
+    document.querySelectorAll("[data-track]").forEach(b=>b.addEventListener("click",()=>{
+      $("trackToken").value=b.dataset.track;$("trackPin").value=b.dataset.pin;
+      document.getElementById("tracking").scrollIntoView({behavior:"smooth"});
+      runTracking();
+    }));
+    document.querySelectorAll("[data-accept]").forEach(b=>b.addEventListener("click",()=>acceptOffer(b.dataset.accept,b)));
+    document.querySelectorAll("[data-resolve]").forEach(b=>b.addEventListener("click",()=>resolveDispute(b.dataset.resolve,b.dataset.for,b)));
+  }
+
+  /* Booking steps: move existing fields into panels */
+  const fieldOf=id=>$(id).closest(".field");
+  const put=(panel,node)=>{const p=document.querySelector('[data-panel="'+panel+'"]');p.insertBefore(node,p.querySelector(".step-actions"));};
+  put(1,document.querySelector("#bookForm .tabs"));put(1,fieldOf("pickup"));put(1,fieldOf("dropoff"));put(1,fieldOf("milesRange"));put(1,$("miles").closest(".two"));
+  put(2,fieldOf("bookName"));put(2,$("when").closest(".two"));put(2,$("peopleFields"));put(2,fieldOf("notes"));
+  put(3,$("reviewPay"));put(3,$("bookBtn"));put(3,$("bookSuccess"));
+  let step=1;
+  function showStep(n){
+    step=n;
+    document.querySelectorAll(".step-panel").forEach(p=>p.classList.toggle("on",Number(p.dataset.panel)===n));
+    document.querySelectorAll(".step-dot").forEach(d=>{const k=Number(d.dataset.dot);d.classList.toggle("active",k===n);d.classList.toggle("done",k<n);});
+    if(n===3)renderReview();
+  }
+  function bookingData(){
+    const miles=parseFloat($("miles").value)||0,q=localQuote(miles);
+    return{mode:(document.querySelector(".tab.active")||{}).dataset?document.querySelector(".tab.active").dataset.mode:"Send",
+      city:$("citySelect").value.startsWith("__")?"Kansas City":$("citySelect").value,
+      name:$("bookName").value.trim(),pickup:$("pickup").value.trim(),dropoff:$("dropoff").value.trim(),
+      when:$("when").value,item:$("item").value.trim()||"Package",size:$("size").value,notes:$("notes").value.trim(),
+      pickupContact:$("pickupContact").value.trim(),recipientName:$("recipientName").value.trim(),recipientPhone:$("recipientPhone").value.trim(),
+      miles:miles,quote:q};
+  }
+  function tipCentsNow(){const t=document.querySelector(".tip.active");return t?Number(t.dataset.tip):0;}
+  function renderReview(){
+    const d=bookingData(),tip=tipCentsNow();
+    $("reviewBox").innerHTML="<h3 style='margin:0 0 10px;color:var(--navy)'>Review your HandOff</h3>"
+      +'<div class="qrow"><span>Mode / city</span><b>'+esc(d.mode)+" · "+esc(d.city)+"</b></div>"
+      +'<div class="qrow"><span>Route</span><b>'+esc(d.pickup||"Pickup")+" → "+esc(d.dropoff||"Drop-off")+"</b></div>"
+      +'<div class="qrow"><span>Item / when</span><b>'+esc(d.item)+" · "+esc(d.when)+"</b></div>"
+      +'<div class="qrow"><span>People</span><b>'+esc(d.pickupContact||d.name||"Pickup contact")+" → "+esc(d.recipientName||"Recipient")+"</b></div>"
+      +(d.quote?'<div class="qrow"><span>'+d.miles.toFixed(1)+' mi flat price</span><b>'+money(d.quote.totalCents)+" before tip</b></div>"
+      +'<div class="qrow"><span>Tip (100% to courier)</span><b>'+money(tip)+"</b></div>"
+      +'<div class="qrow"><span>Total demo</span><b>'+money(d.quote.totalCents+tip)+"</b></div>"
+      :'<div class="qrow"><span>Distance</span><b>Over 30 mi needs approval</b></div>');
+  }
+  document.querySelectorAll("[data-next]").forEach(b=>b.addEventListener("click",()=>{
+    const n=Number(b.dataset.next),d=bookingData();
+    if(n>step&&step===1&&(!d.pickup||!d.dropoff)){alert("Add a pickup and drop-off address to continue.");return;}
+    if(n>step&&!d.quote){alert("Over 30 miles needs approval before booking.");return;}
+    showStep(n);
+  }));
+
+  /* Quote API with local fallback */
+  let quoteTimer=null;
+  async function refreshQuote(){
+    const d=bookingData();if(!d.quote)return;
+    const r=await api("/api/quote",{method:"POST",body:JSON.stringify({mode:d.mode,city:d.city,miles:d.miles,size:d.size,tipCents:tipCentsNow()})});
+    const q=r.ok&&r.data?(r.data.quote||r.data):null;
+    if(q&&(q.totalCents||q.total_cents)){
+      const pay=q.payCents||q.courierPayCents||q.courier_pay_cents,fee=q.feeCents||q.handoffFeeCents||q.fee_cents,total=q.totalCents||q.total_cents;
+      if(pay)$("qPay").textContent=money(pay);if(fee)$("qFee").textContent=money(fee);
+      $("qTotal").textContent=money(total+tipCentsNow());
+      $("qNote").innerHTML="Before tip: <b>"+money(total)+"</b>. Flat pricing, no surge.";
+      $("quoteSource").textContent="Quote source: HandOff API. Tips go 100% to your courier.";
+    }else{
+      $("quoteSource").textContent="Quote source: local demo pricing (API unavailable). Example: 7.2 mi = $14.49 before tip. Tips go 100% to your courier.";
+    }
+    if(step===3)renderReview();
+  }
+  const queueQuote=()=>{clearTimeout(quoteTimer);quoteTimer=setTimeout(refreshQuote,450);};
+  ["miles","milesRange","size","citySelect"].forEach(id=>$(id).addEventListener("input",queueQuote));
+  document.querySelectorAll(".tab,.tip").forEach(b=>b.addEventListener("click",queueQuote));
+
+  async function createJob(e){
+    e.preventDefault();
+    const d=bookingData();if(!d.quote)return;
+    const tip=tipCentsNow();
+    const local=normJob(null,{mode:d.mode,city:d.city,pickup:d.pickup,dropoff:d.dropoff,item:d.item,miles:d.miles,status:"open",mine:true,sample:false,
+      payCents:d.quote.payCents,feeCents:d.quote.feeCents,tipCents:tip,totalCents:d.quote.totalCents+tip,createdAt:new Date().toISOString(),dispute:null});
+    const btn=$("bookBtn");btn.disabled=true;btn.textContent="Creating demo job…";
+    const r=await api("/api/jobs",{method:"POST",body:JSON.stringify(Object.assign({},d,{tipCents:tip,quote:d.quote}))});
+    const job=r.ok?normJob(r.data,Object.assign({},local,{mine:true,sample:false})):local;
+    job.mine=true;job.sample=false;
+    jobs=jobs.filter(j=>j.id!==job.id);jobs.push(job);saveJobs(jobs);renderAll();
+    btn.disabled=false;btn.textContent="Book this HandOff — demo";
+    const s=$("bookSuccess");s.classList.add("show");
+    s.innerHTML="<b>Demo job created"+(r.ok?" via API":" locally (API unavailable)")+".</b> "+esc(job.mode)+" in "+esc(job.city)+", "+Number(job.miles).toFixed(1)+" mi, "+money(job.totalCents)+" total"+(tip?" including "+money(tip)+" tip, 100% to courier":"")+". No charge was made."
+      +'<div class="pin-row"><span class="pin-chip">Pickup PIN <b>'+esc(job.pickupPin)+'</b></span><span class="pin-chip">Delivery PIN <b>'+esc(job.deliveryPin)+"</b></span></div>"
+      +'Tracking token <b>'+esc(job.trackingToken)+'</b> · <a href="#tracking" data-track-link="'+esc(job.trackingToken)+'" data-pin="'+esc(job.deliveryPin)+'" style="font-weight:900;text-decoration:underline">Open tracking demo</a> · <a href="#my-handoffs" style="font-weight:900;text-decoration:underline">View in My HandOffs</a>';
+    const link=s.querySelector("[data-track-link]");
+    if(link)link.addEventListener("click",()=>{$("trackToken").value=link.dataset.trackLink;$("trackPin").value=link.dataset.pin;setTimeout(runTracking,350);});
+    $("mySource").textContent="Showing demo jobs from "+(r.ok?"the HandOff API plus this browser.":"this browser (API unavailable).");
+  }
+
+  async function refreshJobs(){
+    $("mySource").textContent="Refreshing demo jobs…";
+    const r=await api("/api/jobs",{method:"GET"});
+    const list=r.ok&&r.data?(Array.isArray(r.data)?r.data:r.data.jobs):null;
+    if(Array.isArray(list)&&list.length){
+      const byId={};jobs.forEach(j=>byId[j.id]=j);
+      list.forEach(raw=>{const j=normJob(raw,byId[raw.id]);j.mine=!!(byId[j.id]&&byId[j.id].mine)||!!raw.mine;byId[j.id]=j;});
+      jobs=Object.values(byId);saveJobs(jobs);
+      $("mySource").textContent="Showing demo jobs from the HandOff API, merged with this browser.";
+    }else{
+      jobs=loadJobs();
+      $("mySource").textContent="API unavailable, showing demo jobs saved in this browser.";
+    }
+    renderAll();
+  }
+  $("refreshMy").addEventListener("click",refreshJobs);
+
+  async function acceptOffer(id,btn){
+    const job=jobs.find(j=>j.id===id);if(!job)return;
+    const msg=$("offerMsg");
+    if(job.status!=="open"){msg.classList.add("show");msg.innerHTML="<b>Already taken.</b> Acceptance is atomic, so this job belongs to the first courier who accepted it.";renderAll();return;}
+    btn.disabled=true;btn.textContent="Accepting…";
+    const r=await api("/api/jobs/"+encodeURIComponent(id),{method:"PATCH",body:JSON.stringify({action:"accept"})});
+    if(r.status===409){job.status="accepted";job.takenBy="another courier";saveJobs(jobs);renderAll();
+      msg.classList.add("show");msg.innerHTML="<b>Already taken.</b> Another courier accepted first. Atomic acceptance means it cannot be double booked.";return;}
+    if(job.status!=="open"){renderAll();msg.classList.add("show");msg.innerHTML="<b>Already taken.</b> Acceptance is atomic, so this job belongs to the first courier who accepted it.";return;}
+    job.status="accepted";job.takenBy="you (demo courier)";saveJobs(jobs);renderAll();
+    msg.classList.add("show");
+    msg.innerHTML="<b>Offer accepted"+(r.ok?" via API":" locally (API unavailable)")+".</b> "+esc(job.mode)+" · "+Number(job.miles).toFixed(1)+" mi · you earn "+money((job.payCents||0)+(job.tipCents||0))+" including tip, 100% of tips are yours. Pickup PIN is verified with the pickup contact at handoff.";
+  }
+
+  async function resolveDispute(id,who,btn){
+    const job=jobs.find(j=>j.id===id);if(!job||!job.dispute)return;
+    btn.disabled=true;
+    const r=await api("/api/jobs/"+encodeURIComponent(id),{method:"PATCH",body:JSON.stringify({action:"resolve_dispute",resolution:who})});
+    job.dispute.status="resolved";job.dispute.resolution="Resolved for the "+who+" (demo).";if(job.status==="disputed")job.status="delivered";
+    saveJobs(jobs);renderAll();
+    const m=$("adminMsg");m.classList.add("show");
+    m.innerHTML="<b>Demo dispute resolved for the "+esc(who)+"</b>"+(r.ok?" via API.":" locally (API unavailable).")+" Admin preview only, no real money moved.";
+  }
+
+  async function runTracking(){
+    const t=$("trackToken").value.trim().toUpperCase(),p=$("trackPin").value.trim();
+    const box=$("trackResult");
+    if(!t||!p){box.innerHTML='<span class="badge dispute">Missing details</span><h3 style="color:var(--navy)">Enter a token and PIN</h3><p class="qnote">Both are shown on your demo booking and in My HandOffs.</p>';return;}
+    box.innerHTML='<span class="badge active">Checking</span><p class="qnote" style="margin-top:12px">Looking up your demo HandOff…</p>';
+    const r=await api("/api/tracking",{method:"POST",body:JSON.stringify({token:t,pin:p})});
+    let job=null,source="";
+    if(r.ok&&r.data&&(r.data.job||r.data.id)){job=normJob(r.data,null);source="HandOff API";}
+    if(!job){
+      job=jobs.find(j=>String(j.trackingToken).toUpperCase()===t&&(String(j.pickupPin)===p||String(j.deliveryPin)===p))||null;
+      source="demo jobs in this browser (API unavailable or no match)";
+    }
+    if(!job){
+      box.innerHTML='<span class="badge dispute">Not found</span><h3 style="color:var(--navy);margin:14px 0 8px">No demo job matches that token and PIN.</h3><p class="qnote">Demo explanation: tracking only opens with the exact token plus pickup or delivery PIN, so a stranger with the link alone cannot see the job. Book a demo HandOff or open one from My HandOffs to try it.</p>';
+      return;
+    }
+    box.innerHTML='<span class="badge '+badgeClass(job.status)+'">'+esc(statusLabel(job.status))+'</span> <span class="demo-tag">Demo tracking</span>'
+      +'<h3 style="color:var(--navy);margin:14px 0 8px">'+esc(job.mode)+" · "+esc(job.city)+"</h3>"
+      +'<p class="qnote">'+esc(job.pickup)+" → "+esc(job.dropoff)+"<br>"+esc(job.item)+" · "+Number(job.miles||0).toFixed(1)+" mi · "+money(job.totalCents)+" total</p>"
+      +timeline(job.status)
+      +'<p class="qnote">Source: '+esc(source)+'. At launch this view adds live GPS, arrival alerts, and photo proof, and the link expires after delivery.</p>';
+  }
+  $("trackingForm").addEventListener("submit",e=>{e.preventDefault();runTracking();});
+
+  async function postWaitlist(payload,successEl,msg){
+    const r=await api("/api/waitlist",{method:"POST",body:JSON.stringify(payload)});
+    if(!r.ok){
+      let list=[];try{list=JSON.parse(localStorage.getItem(WAIT_KEY)||"[]");}catch(e){}
+      list.push(Object.assign({at:new Date().toISOString()},payload));
+      try{localStorage.setItem(WAIT_KEY,JSON.stringify(list));}catch(e){}
+    }
+    successEl.classList.add("show");
+    successEl.innerHTML=msg+(r.ok?" Saved via the HandOff API.":" API unavailable, saved in this browser only.");
+  }
+  function joinWaitlist(e){
+    e.preventDefault();
+    postWaitlist({type:"customer",city:$("wCity").value.trim(),email:$("wEmail").value.trim()},
+      $("waitSuccess"),"<b>Demo waitlist joined.</b> "+esc($("wCity").value.trim()||"Your city")+" is on the list.");
+  }
+  $("courierForm").addEventListener("submit",e=>{
+    e.preventDefault();
+    postWaitlist({type:"courier",name:$("cName").value.trim(),city:$("cCity").value.trim(),vehicle:$("cVehicle").value,phone:$("cPhone").value.trim()},
+      $("courierSuccess"),"<b>Demo courier application received.</b> Welcome aboard, "+esc($("cName").value.trim()||"courier")+". Real onboarding adds identity, insurance, and background checks.");
+  });
+
+  window.HandOffApp={createJob:createJob,joinWaitlist:joinWaitlist,refreshJobs:refreshJobs};
+  showStep(1);renderAll();queueQuote();
 })();
 </script>
 </body>
