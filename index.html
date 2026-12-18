@@ -373,6 +373,16 @@ textarea{min-height:auto}
 .chat-actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:11px}.chat-actions a{display:inline-block;background:var(--navy);color:#fff!important;text-decoration:none!important;border-radius:999px;padding:8px 12px;font-size:12.5px}
 @media(max-width:920px){.store-grid{grid-template-columns:1fr 1fr}.chat-launch{right:14px;bottom:150px}.chat-panel{right:14px;bottom:218px;height:min(590px,calc(100dvh - 238px))}}
 @media(max-width:560px){.store-grid{grid-template-columns:1fr}.chat-panel{left:14px;width:auto}.chat-launch{padding:14px 18px}}
+/* Pickup awareness + ETA logic (DoorDash/Uber style, estimates labeled) */
+.eta-panel{background:linear-gradient(160deg,#fff7f1,#fff);border:1.5px solid #ffd9c4;border-radius:20px;padding:18px;margin:14px 0;text-align:left}
+.eta-panel h4{margin:0 0 4px;color:var(--navy);font-size:17px}.eta-stage{display:inline-flex;background:var(--orange);color:#fff;border-radius:999px;padding:6px 11px;font-size:12px;font-weight:900;letter-spacing:.03em;text-transform:uppercase}
+.eta-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}.eta-box{background:#fff;border:1px solid var(--line);border-radius:16px;padding:13px}.eta-box small{display:block;color:var(--muted);font-weight:800;text-transform:uppercase;letter-spacing:.05em;font-size:11px}.eta-box b{display:block;color:var(--navy);font-size:19px;margin:3px 0}.eta-box span{color:var(--muted);font-size:13px;line-height:1.45}
+.eta-progress{height:10px;background:#ffe3d1;border-radius:999px;overflow:hidden;margin:10px 0}.eta-progress i{display:block;height:100%;background:var(--orange);border-radius:999px;transition:width .4s}
+.eta-meta{display:flex;gap:8px;flex-wrap:wrap;color:var(--muted);font-size:12.5px;font-weight:700}.eta-meta span{background:#fff;border:1px solid var(--line);border-radius:999px;padding:6px 9px}
+.eta-notes{margin:10px 0 0;padding-left:18px;color:var(--muted);font-size:13px;line-height:1.55}
+.notify-timeline{list-style:none;margin:14px 0 0;padding:0}.notify-timeline li{display:flex;gap:10px;padding:8px 0;border-top:1px solid #f3e2d6;color:var(--muted);font-size:13.5px;line-height:1.45}.notify-timeline li i{flex:0 0 13px;width:13px;height:13px;border-radius:50%;border:3px solid #d8deeb;background:#fff;margin-top:2px}.notify-timeline li.done{color:var(--navy);font-weight:700}.notify-timeline li.done i{background:var(--orange);border-color:var(--orange)}.notify-timeline li.current{color:#c24a00;font-weight:900}.notify-timeline li.current i{border-color:var(--orange);box-shadow:0 0 0 5px #ffe3d1}.notify-timeline time{margin-left:auto;white-space:nowrap;font-weight:800;color:var(--navy)}
+@media(max-width:640px){.eta-grid{grid-template-columns:1fr}}
+
 </style>
 </head>
 <body>
@@ -497,6 +507,8 @@ textarea{min-height:auto}
         <div class="field"><label for="miles">Miles</label><input id="miles" type="number" min="0" step="0.1" value="7.2"></div>
         <div class="field"><label for="size">Size</label><select id="size"><option>Envelope / small</option><option>Medium box</option><option>Large / bulky</option></select></div>
       </div>
+      <div class="field"><label for="extraStops">Extra stops <span class="hint">(ETA adds wait time per stop; include stop miles in road miles)</span></label><input id="extraStops" type="number" min="0" max="5" step="1" value="0"></div>
+      <div class="field"><label for="scheduledAt">Scheduled pickup time <span class="hint">(only if scheduling for later)</span></label><input id="scheduledAt" type="datetime-local"></div>
       <div class="field"><label for="notes">Courier instructions <span class="hint">(optional)</span></label><textarea id="notes" rows="2" placeholder="Gate code, meet at front desk, fragile…"></textarea></div>
       <div id="peopleFields">
         <div class="two">
@@ -538,7 +550,7 @@ textarea{min-height:auto}
       </div>
       <div class="qtotal"><span>Total</span><b id="qTotal">$14.49</b></div>
       <p class="qnote" id="qNote">Before tip: <b>$14.49</b>. Flat tier pricing, no surge, no percentage surprises.</p>
-      <p class="source-note" id="quoteSource">Quote source: local demo pricing. Example: 7.2 mi = $14.49 before tip.</p>
+      <p class="source-note" id="quoteSource">Quote source: local demo pricing. Example: 7.2 mi = $14.49 before tip.</p><div id="etaSummary" aria-live="polite"></div>
       <div class="alert" id="overAlert"><b>Over 30 miles needs approval.</b><br>Longer HandOffs are quoted and approved case by case so the courier is paid fairly. Request approval in the full flow at launch.</div>
     </aside>
   </div></div>
@@ -740,7 +752,8 @@ textarea{min-height:auto}
       <span class="badge active">How tracking works</span>
       <h3 style="color:var(--navy);margin:14px 0 8px">Booked, picked up, delivered. Verified each step.</h3>
       <p class="qnote">Live GPS, courier arrival alerts, and photo proof appear here at launch. In this demo, book a HandOff above and use its token and PIN, or open one from My HandOffs.</p>
-      <div class="timeline" aria-hidden="true"><div class="tl done"><i></i>Booked</div><div class="tl"><i></i>Courier assigned</div><div class="tl"><i></i>Picked up</div><div class="tl"><i></i>On the way</div><div class="tl"><i></i>Delivered</div></div>
+      <div class="timeline" aria-hidden="true"><div class="tl done"><i></i>Searching driver</div><div class="tl"><i></i>Heading to pickup</div><div class="tl"><i></i>Waiting for item</div><div class="tl"><i></i>Heading to drop-off</div><div class="tl"><i></i>Delivered</div></div>
+      <p class="qnote"><b>Pickup awareness:</b> searching driver → driver assigned → heading to pickup → arriving soon → arrived at pickup → waiting for item → picked up → heading to drop-off → arriving soon → delivered. Each step shows an ETA window, countdown, distance remaining, and last updated time. Estimates only in demo; live GPS connects at launch.</p>
     </div>
   </div>
 </div></section>
@@ -916,6 +929,91 @@ textarea{min-height:auto}
   <div class="legal"><span>© 2026 HandOff. Private demo, simulations labeled. Demo sign-in only; real Google sign-in wires at launch with backend auth. Stripe live checkout is connected.</span><span>Flat by distance · PIN + photo proof · Tips 100% to couriers</span></div>
 </div></footer>
 <script>
+/* HandOff ETA engine start: pure pickup awareness + ETA logic, estimates only. */
+(function(root){
+  "use strict";
+  var STAGES=["Searching driver","Driver assigned","Heading to pickup","Arriving soon","Arrived at pickup","Waiting for item","Picked up","Heading to drop-off","Arriving soon","Delivered"];
+  function clamp(v,lo,hi){v=Number(v);if(!isFinite(v))v=lo;return Math.min(hi,Math.max(lo,v));}
+  function speedForMiles(miles){miles=Number(miles)||0;if(miles<=3)return 16;if(miles<=5)return 19;if(miles<=8)return 22;if(miles<=10)return 24;if(miles<=15)return 28;if(miles<=20)return 32;if(miles<=25)return 35;if(miles<=30)return 38;return 40;}
+  function trafficRate(hour){hour=Number(hour);if(!isFinite(hour))hour=new Date().getHours();if((hour>=7&&hour<9)||(hour>=16&&hour<19))return 0.22;if(hour>=10&&hour<16)return 0.10;if(hour>=19&&hour<22)return 0.06;return 0.03;}
+  function prepMinutes(mode,size){var base={"Send":3,"Pick up":6,"Return":7,"Exchange":9}[mode]||4;if(/large|bulky/i.test(size||""))base+=3;else if(/medium/i.test(size||""))base+=1;return base;}
+  function fmtTime(ts){return new Date(ts).toLocaleTimeString([],{hour:"numeric",minute:"2-digit"});}
+  function windowFor(centerTs,minutes,spread){spread=Math.max(3,Math.round(minutes*spread));return{start:centerTs-spread*60000,end:centerTs+spread*60000,spreadMinutes:spread,label:fmtTime(centerTs-spread*60000)+"–"+fmtTime(centerTs+spread*60000)};}
+  function stageIndexFor(status,elapsedMin,est){
+    if(status==="delivered"||status==="completed")return 9;
+    if(status==="picked_up"||status==="in_transit")return elapsedMin>=est.dropoffMinutes-4?8:7;
+    if(status==="accepted"||status==="assigned"){
+      if(elapsedMin>=est.pickupMinutes+1)return 5;
+      if(elapsedMin>=est.pickupMinutes)return 4;
+      if(elapsedMin>=est.pickupMinutes-3)return 3;
+      if(elapsedMin>=est.assignMinutes+1)return 2;
+      return 1;
+    }
+    return 0;
+  }
+  function estimate(input){
+    input=input||{};
+    var miles=clamp(input.miles,0,200), stops=clamp(input.extraStops!=null?input.extraStops:(Array.isArray(input.stops)?input.stops.length:(input.stops||0)),0,5);
+    var now=input.now?new Date(input.now).getTime():Date.now();
+    var created=input.createdAt?new Date(input.createdAt).getTime():now;
+    if(!isFinite(created))created=now;
+    var scheduledAt=input.scheduledAt?new Date(input.scheduledAt).getTime():null;
+    var scheduled=!!(scheduledAt&&isFinite(scheduledAt)&&(input.when==="Schedule for later"||scheduledAt>now));
+    var hour=input.hour!=null?input.hour:new Date(scheduled?scheduledAt:now).getHours();
+    var speed=speedForMiles(miles), traffic=trafficRate(hour);
+    var driverPickupMiles=Math.round(clamp(miles*0.22,0.8,3.5)*10)/10;
+    var pickupSpeed=Math.min(speed,20);
+    var assignMinutes=4;
+    var driverToPickupMinutes=(driverPickupMiles/pickupSpeed)*60*(1+traffic);
+    var pickupMinutes=assignMinutes+driverToPickupMinutes;
+    var prep=prepMinutes(input.mode,input.size);
+    var driveMinutes=(miles/speed)*60*(1+traffic);
+    var stopMinutes=stops*6;
+    var dropoffHandoffMinutes=3;
+    var base=scheduled?scheduledAt-pickupMinutes*60000:created;
+    var pickupAt=base+pickupMinutes*60000;
+    var pickedUpAt=pickupAt+prep*60000;
+    var dropoffAt=pickedUpAt+(driveMinutes+stopMinutes+dropoffHandoffMinutes)*60000;
+    var totalMinutes=Math.round((dropoffAt-base)/60000);
+    var elapsedMin=Math.max(0,(now-base)/60000);
+    var status=input.status||"open";
+    var stageIndex=stageIndexFor(status,elapsedMin,{pickupMinutes:pickupMinutes,assignMinutes:assignMinutes,dropoffMinutes:(dropoffAt-base)/60000});
+    var pickupCountdown=Math.max(0,Math.round((pickupAt-now)/60000));
+    var dropoffCountdown=Math.max(0,Math.round((dropoffAt-now)/60000));
+    var distanceRemaining;
+    if(stageIndex>=9)distanceRemaining=0;
+    else if(stageIndex>=6){var routeTotal=Math.max(1,(dropoffAt-pickedUpAt)/60000);var routeLeft=clamp((dropoffAt-now)/60000,0,routeTotal);distanceRemaining=Math.round(miles*(routeLeft/routeTotal)*10)/10;}
+    else{var pickupTotal=Math.max(1,pickupMinutes);var pickupLeft=clamp((pickupAt-now)/60000,0,pickupTotal);distanceRemaining=Math.round(driverPickupMiles*(pickupLeft/pickupTotal)*10)/10;}
+    var progress=stageIndex>=9?100:Math.round(clamp(elapsedMin/Math.max(1,totalMinutes),0,0.97)*100);
+    var events=[
+      {stage:STAGES[0],at:base,note:"Finding the nearest available driver"},
+      {stage:STAGES[1],at:base+assignMinutes*60000,note:"Driver profile, picture, name, and car appear"},
+      {stage:STAGES[2],at:base+(assignMinutes+1)*60000,note:"Driver is on the way to pickup"},
+      {stage:"Arriving soon at pickup",at:pickupAt-3*60000,note:"Have the item and pickup contact ready"},
+      {stage:STAGES[4],at:pickupAt,note:"Driver arrived at pickup"},
+      {stage:STAGES[5],at:pickupAt+1*60000,note:"Waiting for item, PIN, and photo proof ("+prep+" min buffer)"},
+      {stage:STAGES[6],at:pickedUpAt,note:"Item secured and custody verified"},
+      {stage:STAGES[7],at:pickedUpAt+1*60000,note:"On the road to drop-off"+(stops?" with "+stops+" extra stop"+(stops>1?"s":""):"")},
+      {stage:"Arriving soon at drop-off",at:dropoffAt-4*60000,note:"Recipient should be ready with PIN"},
+      {stage:STAGES[9],at:dropoffAt,note:"Delivered with recipient PIN and photo proof"}
+    ].map(function(e,i){return{stage:e.stage,at:e.at,time:fmtTime(e.at),note:e.note,state:i<stageIndex||stageIndex>=9?"done":(i===stageIndex?"current":"upcoming")};});
+    return{miles:miles,extraStops:stops,speedMph:speed,trafficRate:traffic,trafficBufferMinutes:Math.round(((miles/speed)*60*traffic)*10)/10,
+      driverPickupMiles:driverPickupMiles,assignMinutes:assignMinutes,driverToPickupMinutes:Math.round(driverToPickupMinutes*10)/10,
+      pickupMinutes:Math.round(pickupMinutes),prepMinutes:prep,driveMinutes:Math.round(driveMinutes),stopMinutes:stopMinutes,
+      dropoffHandoffMinutes:dropoffHandoffMinutes,totalMinutes:totalMinutes,scheduled:scheduled,baseAt:base,pickupAt:pickupAt,pickedUpAt:pickedUpAt,dropoffAt:dropoffAt,
+      pickupWindow:windowFor(pickupAt,pickupMinutes,0.25),dropoffWindow:windowFor(dropoffAt,totalMinutes,0.20),
+      pickupCountdownMinutes:pickupCountdown,dropoffCountdownMinutes:dropoffCountdown,distanceRemainingMiles:distanceRemaining,
+      stage:STAGES[stageIndex],stageIndex:stageIndex,stages:STAGES.slice(),progressPercent:progress,lastUpdatedAt:now,lastUpdated:fmtTime(now),events:events,
+      estimateLabel:"Estimate only — demo operations, no real couriers dispatched yet; live GPS at launch."};
+  }
+  var api={STAGES:STAGES,speedForMiles:speedForMiles,trafficRate:trafficRate,prepMinutes:prepMinutes,estimate:estimate,fmtTime:fmtTime};
+  root.HandOffETA=api;
+  if(typeof module!=="undefined"&&module.exports)module.exports=api;
+})(typeof window!=="undefined"?window:globalThis);
+/* HandOff ETA engine end */
+</script>
+
+<script>
 // Exact HandOff tiers: [inclusive mile cap, courier pay cents, HandOff fee cents]
 const TIERS = [[3,600,299],[5,800,299],[8,1100,349],[10,1400,399],[15,1900,499],[20,2500,599],[25,3100,699],[30,3700,799]];
 const CITIES = [
@@ -940,7 +1038,9 @@ function renderQuote(){
   const q = quoteCents(miles);
   $("quoteSub").textContent = mode + " · " + city + " · " + miles.toFixed(1) + " mi";
   $("routeSub").textContent = miles.toFixed(1) + " road miles · simulated route";
-  $("etaLabel").textContent = "~" + Math.max(8, Math.round(miles*3.3)) + " min";
+  var etaEst=window.HandOffETA?window.HandOffETA.estimate({miles:miles,mode:mode,when:(document.getElementById("when")||{}).value,scheduledAt:(document.getElementById("scheduledAt")||{}).value,extraStops:Number((document.getElementById("extraStops")||{}).value||0),size:(document.getElementById("size")||{}).value}):null;
+  $("etaLabel").textContent = etaEst ? "~" + etaEst.totalMinutes + " min" : "~" + Math.max(8, Math.round(miles*3.3)) + " min";
+  if($("etaSummary")&&etaEst)$("etaSummary").innerHTML='<div class="eta-panel"><span class="eta-stage">'+etaEst.stage+'</span><h4 style="margin-top:10px">Pickup awareness estimate</h4><div class="eta-grid"><div class="eta-box"><small>Driver gets item</small><b>'+etaEst.pickupWindow.label+'</b><span>About '+etaEst.pickupMinutes+' min: searching/assigning + driver to pickup</span></div><div class="eta-box"><small>Drop-off ETA</small><b>'+etaEst.dropoffWindow.label+'</b><span>About '+etaEst.totalMinutes+' min total incl. wait, traffic, stops</span></div></div><div class="eta-meta"><span>'+etaEst.speedMph+' mph avg</span><span>Traffic buffer '+Math.round(etaEst.trafficRate*100)+'%</span><span>Pickup wait '+etaEst.prepMinutes+' min</span><span>Last updated '+etaEst.lastUpdated+'</span></div><p class="qnote" style="margin:10px 0 0">'+etaEst.estimateLabel+'</p></div>';
   document.querySelectorAll("#priceBody tr").forEach(tr=>{
     tr.classList.toggle("highlight-row", !!q && Number(tr.dataset.cap) === q.cap);
   });
@@ -979,6 +1079,7 @@ document.querySelectorAll(".tip").forEach(t=>t.addEventListener("click",()=>{
 }));
 $("milesRange").addEventListener("input",e=>{ $("miles").value = e.target.value; renderQuote(); });
 $("miles").addEventListener("input",e=>{ $("milesRange").value = Math.min(35, parseFloat(e.target.value)||0); renderQuote(); });
+["when","scheduledAt","extraStops","size"].forEach(id=>{var el=$(id);if(el){el.addEventListener("input",renderQuote);el.addEventListener("change",renderQuote);}});
 $("citySelect").addEventListener("change",e=>{
   const opt = e.target.selectedOptions[0], status = opt.dataset.status;
   if (status === "request"){ document.getElementById("cities").scrollIntoView({behavior:"smooth"}); $("wCity").focus(); return; }
@@ -1210,16 +1311,55 @@ renderReviews();
   };
   const statusLabel=st=>({open:"Open · finding courier",booked:"Booked",accepted:"Courier assigned",assigned:"Courier assigned",picked_up:"Picked up",in_transit:"On the way",delivered:"Delivered",completed:"Delivered",disputed:"Dispute open",cancelled:"Cancelled"}[st]||st);
   const badgeClass=st=>st==="open"?"open":(st==="delivered"||st==="completed")?"done":st==="disputed"?"dispute":"active";
-  function timeline(st){
-    const idx={open:0,booked:0,accepted:1,assigned:1,picked_up:2,in_transit:3,delivered:4,completed:4,disputed:4}[st]||0;
-    const labels=["Booked","Courier assigned","Picked up","On the way","Delivered"];
-    return '<div class="timeline">'+labels.map((l,i)=>'<div class="tl'+(i<=idx?" done":"")+'"><i></i>'+l+"</div>").join("")+"</div>";
+  function etaFor(j,context){
+    if(!window.HandOffETA)return null;
+    return window.HandOffETA.estimate({miles:Number(j.miles||0),mode:j.mode,size:j.size,status:context==="courier"?"accepted":(j.status||"open"),
+      createdAt:context==="courier"||context==="booking"?new Date().toISOString():j.createdAt,when:j.when,scheduledAt:j.scheduledAt,
+      extraStops:j.extraStops!=null?j.extraStops:(Array.isArray(j.stops)?j.stops.length:0)});
   }
+  function etaPanel(j,context){
+    const e=etaFor(j,context); if(!e)return "";
+    const pickupHead=context==="courier"?"If you accept now, arrive pickup":"Driver gets item";
+    const notes=[
+      "How we estimate: "+e.assignMinutes+" min searching/assigning + driver about "+e.driverPickupMiles.toFixed(1)+" mi away ("+e.driverToPickupMinutes+" min) = pickup in about "+e.pickupMinutes+" min.",
+      "Route: "+e.miles.toFixed(1)+" road mi at "+e.speedMph+" mph average = "+e.driveMinutes+" min drive, including "+Math.round(e.trafficRate*100)+"% traffic buffer ("+e.trafficBufferMinutes+" min).",
+      "Pickup prep/wait buffer "+e.prepMinutes+" min for "+esc(j.mode||"Send")+(e.extraStops?"; "+e.extraStops+" extra stop"+(e.extraStops>1?"s":"")+" adds "+e.stopMinutes+" min":"; no extra stops")+"; drop-off handoff "+e.dropoffHandoffMinutes+" min.",
+      e.scheduled?"Scheduled pickup: driver dispatch is timed to the chosen pickup window; drop-off ETA counts from that window.":"Now booking: ETA counts from booking/acceptance and updates as status changes.",
+      e.estimateLabel
+    ];
+    return '<div class="eta-panel" data-eta-panel><span class="eta-stage">'+esc(e.stage)+'</span>'
+      +'<h4 style="margin-top:10px">Pickup awareness · ETA estimate</h4>'
+      +'<div class="eta-progress" aria-label="Estimated progress '+e.progressPercent+' percent"><i style="width:'+e.progressPercent+'%"></i></div>'
+      +'<div class="eta-grid">'
+      +'<div class="eta-box"><small>'+pickupHead+'</small><b>'+esc(e.pickupWindow.label)+'</b><span class="eta-countdown" data-eta-target="'+e.pickupAt+'" data-eta-label="Pickup in">Pickup in about '+e.pickupCountdownMinutes+' min</span></div>'
+      +'<div class="eta-box"><small>Drop-off ETA window</small><b>'+esc(e.dropoffWindow.label)+'</b><span class="eta-countdown" data-eta-target="'+e.dropoffAt+'" data-eta-label="Drop-off in">Drop-off in about '+e.dropoffCountdownMinutes+' min</span></div>'
+      +'</div>'
+      +'<div class="eta-meta"><span>Total about '+e.totalMinutes+' min</span><span>Distance remaining about '+e.distanceRemainingMiles.toFixed(1)+' mi (simulated)</span>'
+      +'<span>'+e.speedMph+' mph avg</span><span>Traffic buffer '+Math.round(e.trafficRate*100)+'%</span><span>Wait '+e.prepMinutes+' min</span>'
+      +'<span class="eta-updated">Last updated '+esc(e.lastUpdated)+'</span></div>'
+      +'<ul class="eta-notes">'+notes.map(n=>"<li>"+n+"</li>").join("")+'</ul>'
+      +'<ul class="notify-timeline" aria-label="Pickup and delivery notifications timeline">'
+      +e.events.map(ev=>'<li class="'+ev.state+'"><i></i><span><b>'+esc(ev.stage)+'</b><br>'+esc(ev.note)+'</span><time>'+esc(ev.time)+'</time></li>').join("")
+      +'</ul></div>';
+  }
+  function timeline(st){
+    const idx={open:0,booked:0,accepted:2,assigned:2,picked_up:6,in_transit:7,delivered:9,completed:9,disputed:9}[st]||0;
+    const labels=["Searching driver","Heading to pickup","Waiting for item","Heading to drop-off","Delivered"];
+    const map=[0,2,5,7,9];
+    return '<div class="timeline">'+labels.map((l,i)=>'<div class="tl'+(idx>=map[i]?" done":"")+'"><i></i>'+l+"</div>").join("")+"</div>";
+  }
+  setInterval(()=>{
+    document.querySelectorAll(".eta-countdown").forEach(el=>{
+      const mins=Math.max(0,Math.round((Number(el.dataset.etaTarget)-Date.now())/60000));
+      el.textContent=el.dataset.etaLabel+" about "+mins+" min"+(mins===0?" · updating estimate":"");
+    });
+    document.querySelectorAll(".eta-updated").forEach(el=>{el.textContent="Last updated "+new Date().toLocaleTimeString([],{hour:"numeric",minute:"2-digit"});});
+  },30000);
   function jobCard(j){
     return '<article class="job-card"><span class="badge '+badgeClass(j.status)+'">'+esc(statusLabel(j.status))+'</span> '+(j.sample?'<span class="demo-tag">Sample demo job</span>':'<span class="demo-tag">Your demo job</span>')
       +"<h3>"+esc(j.mode)+" · "+esc(j.city)+"</h3><p>"+esc(j.item)+"</p><p>"+esc(j.pickup)+" → "+esc(j.dropoff)+"</p>"
       +"<p><b>"+Number(j.miles||0).toFixed(1)+" mi · "+money(j.totalCents)+" total</b>"+(j.tipCents?" incl. "+money(j.tipCents)+" tip, 100% to courier":"")+"</p>"
-      +timeline(j.status)
+      +timeline(j.status)+etaPanel(j,"my")
       +(j.courierProfile?courierCard(j.courierProfile,"Your courier")
         :(j.status==="open"?'<p class="qnote">Courier profile appears here once accepted: picture, name, rating, and the car they are driving.</p>'
         :courierCard(courierForCity(j.city),"Your courier")))
@@ -1235,7 +1375,7 @@ renderReviews();
       const taken=j.status!=="open";
       return '<article class="offer-card"><span class="badge '+(taken?"done":"open")+'">'+(taken?"Taken":"Open offer")+'</span> <span class="demo-tag">Demo offer</span>'
         +'<div class="offer-pay">'+money((j.payCents||0)+(j.tipCents||0))+'</div><p><b>'+esc(j.mode)+" · "+Number(j.miles||0).toFixed(1)+" mi</b> · courier pay "+money(j.payCents)+(j.tipCents?" + "+money(j.tipCents)+" tip (100% yours)":"")+" · customer total "+money(j.totalCents)+"</p>"
-        +"<p>"+esc(j.pickup)+" → "+esc(j.dropoff)+"</p><p>"+esc(j.item)+" · "+esc(j.city)+"</p>"
+        +"<p>"+esc(j.pickup)+" → "+esc(j.dropoff)+"</p><p>"+esc(j.item)+" · "+esc(j.city)+"</p>"+etaPanel(j,"courier")
         +'<button type="button" class="btn '+(taken?"btn-ghost":"btn-orange")+'" style="width:100%" data-accept="'+esc(j.id)+'"'+(taken?" disabled":"")+">"+(taken?"Taken":"Accept offer — demo")+"</button></article>";
     }).join(""):'<div class="empty">No demo offers right now. Book a HandOff and it becomes an offer here.</div>';
     $("adminBody").innerHTML=jobs.slice().reverse().map(j=>{
@@ -1257,8 +1397,8 @@ renderReviews();
   /* Booking steps: move existing fields into panels */
   const fieldOf=id=>$(id).closest(".field");
   const put=(panel,node)=>{const p=document.querySelector('[data-panel="'+panel+'"]');p.insertBefore(node,p.querySelector(".step-actions"));};
-  put(1,document.querySelector("#bookForm .tabs"));put(1,fieldOf("pickup"));put(1,fieldOf("dropoff"));put(1,fieldOf("milesRange"));put(1,$("miles").closest(".two"));
-  put(2,fieldOf("bookName"));put(2,$("when").closest(".two"));put(2,$("peopleFields"));put(2,fieldOf("notes"));
+  put(1,document.querySelector("#bookForm .tabs"));put(1,fieldOf("pickup"));put(1,fieldOf("dropoff"));put(1,fieldOf("milesRange"));put(1,$("miles").closest(".two"));put(1,fieldOf("extraStops"));
+  put(2,fieldOf("bookName"));put(2,$("when").closest(".two"));put(2,fieldOf("scheduledAt"));put(2,$("peopleFields"));put(2,fieldOf("notes"));
   put(3,$("reviewPay"));put(3,$("bookBtn"));put(3,$("bookSuccess"));
   let step=1;
   function showStep(n){
@@ -1272,7 +1412,7 @@ renderReviews();
     return{mode:(document.querySelector(".tab.active")||{}).dataset?document.querySelector(".tab.active").dataset.mode:"Send",
       city:$("citySelect").value.startsWith("__")?"Kansas City":$("citySelect").value,
       name:$("bookName").value.trim(),pickup:$("pickup").value.trim(),dropoff:$("dropoff").value.trim(),
-      when:$("when").value,item:$("item").value.trim()||"Package",size:$("size").value,notes:$("notes").value.trim(),
+      when:$("when").value,scheduledAt:$("scheduledAt").value||null,extraStops:Math.min(5,Math.max(0,Number($("extraStops").value||0))),item:$("item").value.trim()||"Package",size:$("size").value,notes:$("notes").value.trim(),
       pickupContact:$("pickupContact").value.trim(),recipientName:$("recipientName").value.trim(),recipientPhone:$("recipientPhone").value.trim(),
       miles:miles,quote:q};
   }
@@ -1287,7 +1427,8 @@ renderReviews();
       +(d.quote?'<div class="qrow"><span>'+d.miles.toFixed(1)+' mi flat price</span><b>'+money(d.quote.totalCents)+" before tip</b></div>"
       +'<div class="qrow"><span>Tip (100% to driver)</span><b>'+money(tip)+"</b></div>"
       +'<div class="qrow"><span>Total to authorize</span><b>'+money(d.quote.totalCents+tip)+"</b></div>"
-      :'<div class="qrow"><span>Distance</span><b>Over 30 mi needs approval</b></div>');
+      :'<div class="qrow"><span>Distance</span><b>Over 30 mi needs approval</b></div>')
+      +etaPanel(Object.assign({},d,{status:"open"}),"booking");
     const ps=$("paySplit");
     if(ps){ps.innerHTML=d.quote
       ?'<div class="qrow"><span>Driver payout (pay + tip)</span><b>'+money(d.quote.payCents+tip)+'</b></div>'
@@ -1320,7 +1461,7 @@ renderReviews();
     if(step===3)renderReview();
   }
   const queueQuote=()=>{clearTimeout(quoteTimer);quoteTimer=setTimeout(refreshQuote,450);};
-  ["miles","milesRange","size","citySelect"].forEach(id=>$(id).addEventListener("input",queueQuote));
+  ["miles","milesRange","size","citySelect","extraStops","scheduledAt","when"].forEach(id=>{$(id).addEventListener("input",queueQuote);$(id).addEventListener("change",queueQuote);});
   $("citySelect").addEventListener("change",renderCouriers);
   document.querySelectorAll(".tab,.tip").forEach(b=>b.addEventListener("click",queueQuote));
 
@@ -1348,7 +1489,7 @@ renderReviews();
     e.preventDefault();
     const d=bookingData();if(!d.quote)return;
     const tip=tipCentsNow();
-    const local=normJob(null,{mode:d.mode,city:d.city,pickup:d.pickup,dropoff:d.dropoff,item:d.item,miles:d.miles,status:"open",mine:true,sample:false,
+    const local=normJob(null,{mode:d.mode,city:d.city,pickup:d.pickup,dropoff:d.dropoff,item:d.item,miles:d.miles,size:d.size,when:d.when,scheduledAt:d.scheduledAt,extraStops:d.extraStops,status:"open",mine:true,sample:false,
       payCents:d.quote.payCents,feeCents:d.quote.feeCents,tipCents:tip,totalCents:d.quote.totalCents+tip,createdAt:new Date().toISOString(),dispute:null});
     const btn=$("bookBtn");btn.disabled=true;btn.textContent="Creating demo job…";
     const r=await api("/api/jobs",{method:"POST",body:JSON.stringify(Object.assign({},d,{tipCents:tip,quote:d.quote}))});
@@ -1369,7 +1510,8 @@ renderReviews();
     const s=$("bookSuccess");s.classList.add("show");
     s.innerHTML="<b>HandOff booked"+(r.ok?" via API":" locally (API unavailable)")+".</b> "+esc(job.mode)+" in "+esc(job.city)+", "+Number(job.miles).toFixed(1)+" mi, "+money(job.totalCents)+" total"+(tip?" including "+money(tip)+" tip, 100% to courier":"")+"."+payNote
       +'<div class="pin-row"><span class="pin-chip">Pickup PIN <b>'+esc(job.pickupPin)+'</b></span><span class="pin-chip">Delivery PIN <b>'+esc(job.deliveryPin)+"</b></span></div>"
-      +'<p class="qnote">Once a courier accepts, their profile appears in My HandOffs and tracking: picture, name, rating, and the car they are driving.</p>'
+      +etaPanel(job,"my")
+      +'<p class="qnote">Once a courier accepts, their profile appears in My HandOffs and tracking: picture, name, rating, and the car they are driving. Pickup ETA above is an estimate; live GPS connects at launch.</p>'
       +'Tracking token <b>'+esc(job.trackingToken)+'</b> · <a href="#tracking" data-track-link="'+esc(job.trackingToken)+'" data-pin="'+esc(job.deliveryPin)+'" style="font-weight:900;text-decoration:underline">Open tracking demo</a> · <a href="#my-handoffs" style="font-weight:900;text-decoration:underline">View in My HandOffs</a>';
     const link=s.querySelector("[data-track-link]");
     if(link)link.addEventListener("click",()=>{$("trackToken").value=link.dataset.trackLink;$("trackPin").value=link.dataset.pin;setTimeout(runTracking,350);});
@@ -1405,7 +1547,7 @@ renderReviews();
     if(job.status!=="open"){renderAll();msg.classList.add("show");msg.innerHTML="<b>Already taken.</b> Acceptance is atomic, so this job belongs to the first courier who accepted it.";return;}
     job.status="accepted";job.takenBy="you (demo courier)";job.courierProfile=(r.data&&r.data.courier)||me;saveJobs(jobs);renderAll();
     msg.classList.add("show");
-    msg.innerHTML="<b>Offer accepted"+(r.ok?" via API":" locally (API unavailable)")+".</b> "+esc(job.mode)+" · "+Number(job.miles).toFixed(1)+" mi · you earn "+money((job.payCents||0)+(job.tipCents||0))+" including tip, 100% of tips are yours. The customer now sees your profile: picture, name, and your "+esc((job.courierProfile.car||{}).color||"")+" "+esc((job.courierProfile.car||{}).make||"")+" "+esc((job.courierProfile.car||{}).model||"")+". Pickup PIN is verified with the pickup contact at handoff.";
+    const ae=etaFor(job,"courier");msg.innerHTML="<b>Offer accepted"+(r.ok?" via API":" locally (API unavailable)")+".</b> "+esc(job.mode)+" · "+Number(job.miles).toFixed(1)+" mi · pickup ETA "+(ae?esc(ae.pickupWindow.label)+" (about "+ae.pickupMinutes+" min)":"estimate updating")+" · drop-off ETA "+(ae?esc(ae.dropoffWindow.label):"")+" · you earn "+money((job.payCents||0)+(job.tipCents||0))+" including tip, 100% of tips are yours. The customer now sees your profile: picture, name, and your "+esc((job.courierProfile.car||{}).color||"")+" "+esc((job.courierProfile.car||{}).make||"")+" "+esc((job.courierProfile.car||{}).model||"")+". Pickup PIN is verified with the pickup contact at handoff.";
   }
 
   async function resolveDispute(id,who,btn){
@@ -1438,10 +1580,10 @@ renderReviews();
     box.innerHTML='<span class="badge '+badgeClass(job.status)+'">'+esc(statusLabel(job.status))+'</span> <span class="demo-tag">Demo tracking</span>'
       +'<h3 style="color:var(--navy);margin:14px 0 8px">'+esc(job.mode)+" · "+esc(job.city)+"</h3>"
       +'<p class="qnote">'+esc(job.pickup)+" → "+esc(job.dropoff)+"<br>"+esc(job.item)+" · "+Number(job.miles||0).toFixed(1)+" mi · "+money(job.totalCents)+" total</p>"
-      +timeline(job.status)
+      +timeline(job.status)+etaPanel(job,"tracking")
       +((apiCourier||job.courierProfile)?courierCard(apiCourier||job.courierProfile,"Your courier · look for this car")
         :'<p class="qnote">Your courier profile, picture, name, and car, appears here once a courier accepts.</p>')
-      +'<p class="qnote">PIN and photo proof confirm the handoff. Source: '+esc(source)+'. At launch this view adds live GPS, arrival alerts, and photo proof, and the link expires after delivery.</p>';
+      +'<p class="qnote">PIN and photo proof confirm the handoff. Source: '+esc(source)+'. ETA above is an estimate from miles, average speed, traffic buffer, pickup wait, and stops. At launch this view adds live GPS, real arrival alerts, and photo proof, and the link expires after delivery. Demo operations: no real couriers dispatched yet.</p>';
   }
   $("trackingForm").addEventListener("submit",e=>{e.preventDefault();runTracking();});
 
@@ -1520,12 +1662,12 @@ renderReviews();
   var support='<a href="mailto:traviscarson98@gmail.com">traviscarson98@gmail.com</a>';
   var stores='Official public store contacts:<br>• <a href="https://www.walmart.com/help" target="_blank" rel="noopener noreferrer">Walmart help</a><br>• <a href="https://www.target.com/help" target="_blank" rel="noopener noreferrer">Target help</a><br>• <a href="https://www.amazon.com/help" target="_blank" rel="noopener noreferrer">Amazon help</a><br>• <a href="https://www.bestbuy.com" target="_blank" rel="noopener noreferrer">Best Buy</a><br>• <a href="https://www.homedepot.com" target="_blank" rel="noopener noreferrer">The Home Depot</a><br>• <a href="https://www.lowes.com" target="_blank" rel="noopener noreferrer">Lowe\'s</a><br>• <a href="https://www.kohls.com" target="_blank" rel="noopener noreferrer">Kohl\'s</a><br>• <a href="https://www.costco.com" target="_blank" rel="noopener noreferrer">Costco</a><br>• <a href="https://www.nike.com/help" target="_blank" rel="noopener noreferrer">Nike help</a><br>• <a href="https://support.apple.com" target="_blank" rel="noopener noreferrer">Apple Support</a><br>• <a href="https://www.cvs.com" target="_blank" rel="noopener noreferrer">CVS</a><br>• <a href="https://www.walgreens.com" target="_blank" rel="noopener noreferrer">Walgreens</a><br>Check your receipt or order confirmation for the exact local store phone, hours, return window, receipt rules, and whether another person may return or pick up for you. HandOff does not assume a retail partnership. More links are in the <a href="#store-contacts">Store contacts section</a>.';
   var demoNote='Important honesty note: HandOff operations are still in private demo and no real couriers are dispatched from this page yet. Stripe live checkout is connected, so completing checkout may authorize a real payment. Contact support before paying if you are only testing.';
-  var statusGuide='Status meanings:\n• Offered: the job is being offered to couriers; no courier has accepted yet.\n• Accepted: a courier claimed the job and their profile/car should be shown.\n• Picked up: pickup PIN and pickup photo proof were completed.\n• En route: courier is travelling to the next stop or drop-off; GPS and ETA should update as they move.\n• Delivered: recipient PIN and delivery photo proof were completed.\n• Failed: delivery could not be completed, for example no answer, wrong address, refusal, or a safety/store eligibility problem. Recovery, redelivery, or return needs approval.';
+  var statusGuide='Pickup awareness stages:\n• Searching driver: finding the nearest available driver; pickup ETA is an estimate.\n• Driver assigned: a courier claimed the job and profile/car should be shown.\n• Heading to pickup: driver is travelling to get your item; countdown and distance remaining update.\n• Arriving soon: driver is about 3 minutes from pickup, have item/contact ready.\n• Arrived at pickup: driver is at the pickup point.\n• Waiting for item: driver is waiting for the item, pickup PIN, and photo proof; prep/wait buffer is included.\n• Picked up: custody verified with PIN/photo.\n• Heading to drop-off: on the road, ETA counts remaining miles, traffic, and stops.\n• Arriving soon: about 4 minutes from drop-off, recipient ready with PIN.\n• Delivered: recipient PIN and delivery photo proof completed.\n• Failed: could not complete, for example no answer, wrong address, refusal, or safety/store eligibility problem. Recovery needs approval.';
   var pricing='Exact flat pricing by road miles, before tip (courier pay + HandOff fee = total):\n• Up to 3 mi: $6.00 + $2.99 = $8.99\n• Up to 5 mi: $8.00 + $2.99 = $10.99\n• Up to 8 mi: $11.00 + $3.49 = $14.49\n• Up to 10 mi: $14.00 + $3.99 = $17.99\n• Up to 15 mi: $19.00 + $4.99 = $23.99\n• Up to 20 mi: $25.00 + $5.99 = $30.99\n• Up to 25 mi: $31.00 + $6.99 = $37.99\n• Up to 30 mi: $37.00 + $7.99 = $44.99\nExample: 7.2 miles is $14.49 before tip. Tips are separate and 100% goes to the courier. Over 30 miles needs approval and a custom quote.';
   var intents=[
-    {id:'tracking',p:['track my package','where is my package','where is my order','package status','order status','tracking token','tracking link'],k:['track','tracking','parcel','package','shipment','status','locate','where'],a:'I cannot look up a live package inside this chat, and you should never paste your PIN, tracking token, or card details here. Use the secure Tracking section:\n1. Open <a href="#tracking">Track package</a>.\n2. Enter the tracking token, or open the private expiring tracking link sent for the booking.\n3. Enter the recipient PIN in that Tracking section only.\n4. Check the status, courier profile/car, GPS position, next stop, and ETA.\n5. Keep the recipient available with the PIN ready, but only give the PIN when the item is in hand.\n\n'+statusGuide+'\n\nIf tracking will not open, recheck the token/link and recipient PIN exactly, confirm you are using the newest booking link, and do not share either one here. Still stuck? Email '+support+' with the city and pickup/drop-off areas, not the PIN.',f:[['What does my status mean?','What do offered accepted picked up en route delivered and failed mean?'],['ETA and GPS','How do ETA and GPS updates work?'],['Package is late','My package is late or delayed'],['Talk to support','Talk to support']]},
+    {id:'tracking',p:['track my package','where is my package','where is my order','package status','order status','tracking token','tracking link'],k:['track','tracking','parcel','package','shipment','status','locate','where'],a:'I cannot look up a live package inside this chat, and you should never paste your PIN, tracking token, or card details here. Use the secure Tracking section:\n1. Open <a href="#tracking">Track package</a>.\n2. Enter the tracking token, or open the private expiring tracking link sent for the booking.\n3. Enter the recipient PIN in that Tracking section only.\n4. Check the stage, pickup ETA window, drop-off ETA window, countdown, distance remaining, notifications timeline, last updated time, courier profile/car, and next stop.\n5. Keep the recipient available with the PIN ready, but only give the PIN when the item is in hand.\n\n'+statusGuide+'\n\nIf tracking will not open, recheck the token/link and recipient PIN exactly, confirm you are using the newest booking link, and do not share either one here. Still stuck? Email '+support+' with the city and pickup/drop-off areas, not the PIN.',f:[['What does my status mean?','What do offered accepted picked up en route delivered and failed mean?'],['ETA and GPS','How do ETA and GPS updates work?'],['Package is late','My package is late or delayed'],['Talk to support','Talk to support']]},
     {id:'status',p:['what does my status mean','status mean','offered accepted'],k:['offered','accepted','picked','route','delivered','failed','meaning'],a:statusGuide+'\n\nFor your exact package, open <a href="#tracking">Track package</a> with the tracking token/link plus recipient PIN. Do not share the PIN in chat.',f:[['Track package','Track my package step by step'],['Delivery failed','What happens if delivery fails or is refused?'],['Photo proof','How do PIN and photo proof work?']]},
-    {id:'eta',p:['eta','how long','when will it arrive','arrival time','gps updates','live location'],k:['eta','gps','arrive','arrival','late','delay','traffic','location','map'],a:'ETA and GPS work like this:\n• Before acceptance, the time is an estimate based on route road miles, pickup readiness, stops, and courier availability.\n• After acceptance, tracking should show the courier profile/car, GPS progress, next stop, and an updated ETA.\n• After pickup, ETA is based on the remaining road route to drop-off, traffic, parking/access, and any stops still ahead.\n• ETA can move if the item is not ready, a store line is long, traffic changes, an address needs clarification, or a stop takes longer.\n• GPS is for the active job and safety/accuracy; it is not a promise that the courier can be contacted directly or redirected without approval.\n\nCheck the newest ETA in <a href="#tracking">Track package</a> using the tracking token/link plus recipient PIN. Do not share the PIN here. If the ETA has passed by a lot or GPS looks stuck, contact support with the city and areas involved.',f:[['Track package','Track my package step by step'],['Routing and stops','How does routing with multiple stops work?'],['Package is late','My package is late or delayed']]},
+    {id:'eta',p:['eta','how long','when will it arrive','arrival time','gps updates','live location','when will driver get my item','pickup eta','driver arrival','arriving soon','waiting for item'],k:['eta','gps','arrive','arrival','pickup','driver','countdown','traffic','location','map','waiting'],a:'Pickup awareness and ETA, DoorDash/Uber style:\n\nStages: Searching driver → Driver assigned → Heading to pickup → Arriving soon → Arrived at pickup → Waiting for item → Picked up → Heading to drop-off → Arriving soon → Delivered.\n\nHow the estimate is built:\n• Pickup ETA = about 4 min searching/assigning + driver travel to pickup. We estimate the nearest driver distance from route size, capped for realism, at local average speed plus traffic buffer.\n• Average speed by distance: up to 3 mi 16 mph, 5 mi 19 mph, 8 mi 22 mph, 10 mi 24 mph, 15 mi 28 mph, 20 mi 32 mph, 25 mi 35 mph, 30 mi 38 mph.\n• Traffic buffer by time: rush hour 22%, midday 10%, evening 6%, night 3%.\n• Pickup prep/wait buffer: Send 3 min, Pick up 6 min, Return 7 min, Exchange 9 min, plus size buffer for medium/large items.\n• Extra stops add 6 min wait each, and stop miles should be included in road miles.\n• Drop-off ETA = pickup ETA + wait buffer + route drive time with traffic + stops + 3 min handoff.\n• You see ETA windows, not a fake exact minute: pickup window, drop-off window, total duration, countdown, simulated distance remaining, progress, notifications timeline, and last updated time.\n• Scheduled bookings count dispatch backward from the chosen pickup time; now bookings count from booking/acceptance.\n\nExample, 7.2 mi Send at midday: driver gets item in about 9 min, pickup window about 6–12 min from booking; total about 37 min, drop-off window about 29–43 min from booking. Price example stays 7.2 miles is $14.49 before tip.\n\nHonest label: estimates only. HandOff operations are still private demo, no real couriers are dispatched yet, distance remaining is simulated, and live GPS connects at launch. Check your newest ETA in <a href=\"#tracking\">Track package</a> with tracking token/link plus recipient PIN. Do not share the PIN here.',f:[['Track package','Track my package step by step'],['Routing and stops','How does routing with multiple stops work?'],['Package is late','My package is late or delayed']]},
     {id:'routing',p:['multiple stops','extra stop','routing','road miles','route order','how are miles calculated'],k:['route','routing','stops','stop','miles','distance','directions'],a:'Routing is priced and planned by road miles, not straight-line distance:\n• Enter pickup, every extra stop in the order they must happen, then final drop-off.\n• Stops are completed in booking order unless HandOff approves a change, because PIN/photo proof and item custody depend on sequence.\n• Adding a stop, changing an address, or reordering stops can change road miles, ETA, and the pricing tier, so it needs approval and may need a requote before the courier continues.\n• The quote uses inclusive caps: up to 3, 5, 8, 10, 15, 20, 25, or 30 miles. Over 30 miles needs approval and a custom quote.\n• Clear gate, parking, floor, store counter, and contact instructions help the courier avoid delays.\n\n'+pricing,f:[['Get price','Get price for my trip'],['Change address','Can I change the address or add a stop?'],['ETA and GPS','How do ETA and GPS updates work?']]},
     {id:'schedule',p:['schedule','scheduled','book for later','right now','asap','pickup time'],k:['schedule','scheduled','later','now','asap','time','date','tomorrow'],a:'Now vs scheduled:\n• Now/ASAP means the job is offered as soon as booking and payment authorization are complete, subject to courier availability in that city.\n• Scheduled means you choose a future pickup window so the sender/store and recipient can be ready.\n• Have the item packed, labelled if needed, photos added, and pickup contact ready before the window.\n• For store pickup/returns, confirm the store will have the order ready and will release/accept it during that window.\n• Changing the time after acceptance needs approval because courier routing and ETA are already planned.\n\n'+demoNote,f:[['Book a HandOff','How do I book Send Pick up Return or Exchange?'],['Store eligibility','Can a courier pick up or return at a store for me?'],['Pricing','Get price for my trip']]},
     {id:'courierAssigned',p:['courier assigned','driver assigned','who is my driver','who is coming','driver profile'],k:['assigned','courier','driver','car','profile','coming','arriving'],a:'When a courier accepts, tracking/My HandOffs should show the courier for good faith: picture or initials placeholder in demo, first name and last initial, rating when real reviews exist, city, languages if provided, and the car they are driving with colour/year/make/model and partial plate.\n\nFull plate, phone, insurance details, and private documents are never shown to customers. Check the car details in tracking before meeting, meet in a safe visible place when possible, and only release the recipient PIN when the correct item is in hand.\n\nDemo courier profiles are labeled samples and no real couriers are dispatched yet.',f:[['Track package','Track my package step by step'],['PIN and photo proof','How do PIN and photo proof work?'],['Become a Driver','How do I become a driver and get paid?']]},

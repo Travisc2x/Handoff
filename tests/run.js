@@ -463,8 +463,8 @@ async function call(handler, { method = 'GET', url = '/', query, body, headers, 
       'Do not enter card details or share your PIN here', 'chat-typing', 'chat-suggest',
       'scoreIntent', 'synonyms', 'bestAnswer', 'follow-up questions',
       'tracking token', 'private expiring tracking link', 'recipient PIN in that Tracking section only',
-      'Offered:', 'Accepted:', 'Picked up:', 'En route:', 'Delivered:', 'Failed:',
-      'road miles, not straight-line distance', 'multiple stops', 'ETA and GPS',
+      'Searching driver:', 'Driver assigned:', 'Heading to pickup:', 'Waiting for item:', 'Picked up:', 'Heading to drop-off:', 'Delivered:', 'Failed:',
+      'road miles, not straight-line distance', 'multiple stops', 'Pickup awareness and ETA',
       'Now vs scheduled', 'courier accepts', 'partial plate', 'pickup PIN', 'photo proof',
       'package is late', 'Failed or refused delivery recovery', 'Address, stop, time, or item changes need approval',
       'package size', 'declared value', 'prohibited/restricted guidance', 'store eligibility',
@@ -481,5 +481,54 @@ async function call(handler, { method = 'GET', url = '/', query, body, headers, 
     }
     assert.ok(!/PayPal/i.test(html), 'PayPal must stay removed from UI');
   });
+  await test('pickup awareness ETA logic: stages, windows, traffic, stops, scheduled, 7.2mi example', async () => {
+    const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+    for (const s of ['HandOff ETA engine start', 'Searching driver', 'Driver assigned', 'Heading to pickup',
+      'Arriving soon', 'Arrived at pickup', 'Waiting for item', 'Picked up', 'Heading to drop-off', 'Delivered',
+      'Pickup awareness estimate', 'Driver gets item', 'Drop-off ETA window', 'Distance remaining about',
+      'Last updated', 'notifications timeline', 'etaPanel(j,"my")', 'etaPanel(job,"tracking")', 'etaPanel(j,"courier")',
+      'etaPanel(Object.assign({},d,{status:"open"}),"booking")', 'id="extraStops"', 'id="scheduledAt"',
+      'live GPS at launch', 'no real couriers dispatched yet', 'when will driver get my item']) {
+      assert.ok(html.includes(s), `ETA UI missing ${s}`);
+    }
+    assert.ok(!/PayPal/i.test(html), 'PayPal must stay removed from UI');
+    const m = html.match(/\/\* HandOff ETA engine start[\s\S]*?\/\* HandOff ETA engine end \*\//);
+    assert.ok(m, 'ETA engine extractable');
+    const sandbox = {};
+    new Function('window', 'globalThis', m[0] + '; return window.HandOffETA;')(sandbox, sandbox);
+    const ETA = sandbox.HandOffETA;
+    assert.deepStrictEqual(ETA.STAGES, ['Searching driver','Driver assigned','Heading to pickup','Arriving soon','Arrived at pickup','Waiting for item','Picked up','Heading to drop-off','Arriving soon','Delivered']);
+    assert.strictEqual(ETA.speedForMiles(7.2), 22);
+    assert.strictEqual(ETA.trafficRate(17), 0.22);
+    assert.strictEqual(ETA.trafficRate(12), 0.10);
+    assert.strictEqual(ETA.prepMinutes('Pick up', 'Large / bulky'), 9);
+    const noon = new Date('2026-12-18T12:00:00');
+    const e = ETA.estimate({ miles: 7.2, mode: 'Send', hour: 12, now: noon, createdAt: noon, status: 'open' });
+    assert.strictEqual(e.stage, 'Searching driver');
+    assert.strictEqual(e.pickupMinutes, 9);
+    assert.strictEqual(e.pickupWindow.spreadMinutes, 3);
+    assert.strictEqual(e.totalMinutes, 37);
+    assert.strictEqual(e.dropoffWindow.spreadMinutes, 7);
+    assert.strictEqual(e.driverPickupMiles, 1.6);
+    assert.strictEqual(e.prepMinutes, 3);
+    assert.strictEqual(e.events.length, 10);
+    assert.ok(e.pickupAt < e.pickedUpAt && e.pickedUpAt < e.dropoffAt);
+    assert.ok(e.distanceRemainingMiles > 0 && e.lastUpdated);
+    const rushStops = ETA.estimate({ miles: 7.2, mode: 'Pick up', hour: 17, extraStops: 1, now: noon, createdAt: noon, status: 'accepted' });
+    assert.ok(rushStops.totalMinutes > e.totalMinutes, 'rush traffic + store wait + stop lengthens ETA');
+    assert.strictEqual(rushStops.stopMinutes, 6);
+    const scheduledAt = new Date('2026-12-18T15:00:00');
+    const sched = ETA.estimate({ miles: 7.2, mode: 'Send', when: 'Schedule for later', scheduledAt, hour: 15, now: noon, createdAt: noon });
+    assert.strictEqual(sched.scheduled, true);
+    assert.strictEqual(new Date(sched.pickupAt).getHours(), 15);
+    const heading = ETA.estimate({ miles: 7.2, mode: 'Send', hour: 12, status: 'accepted', createdAt: noon, now: new Date(noon.getTime() + 6 * 60000) });
+    assert.strictEqual(heading.stage, 'Heading to pickup');
+    const waiting = ETA.estimate({ miles: 7.2, mode: 'Send', hour: 12, status: 'accepted', createdAt: noon, now: new Date(noon.getTime() + 11 * 60000) });
+    assert.strictEqual(waiting.stage, 'Waiting for item');
+    const delivered = ETA.estimate({ miles: 7.2, mode: 'Send', hour: 12, status: 'delivered', createdAt: noon, now: noon });
+    assert.strictEqual(delivered.stage, 'Delivered');
+    assert.strictEqual(delivered.distanceRemainingMiles, 0);
+  });
+
   console.log(`\nAll ${passed} tests passed.`);
 })().catch((err) => { console.error('\nTEST FAILURE:', err); process.exit(1); });
