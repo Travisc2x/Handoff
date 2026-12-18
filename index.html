@@ -342,10 +342,38 @@ textarea{min-height:auto}
 .courier-strip{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;margin-top:18px}
 .courier-strip .courier-card{margin:0;background:#fff}
 @media(max-width:700px){.courier-strip{grid-template-columns:1fr}}
+
+/* Automated HandOff chat + public store contacts */
+.store-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.store-card{background:#fff;border:1px solid var(--line);border-radius:22px;padding:22px;box-shadow:0 8px 24px rgba(6,19,53,.05)}
+.store-card b{color:var(--navy);font-size:18px;display:block;margin-bottom:6px}
+.store-card p{color:var(--muted);font-size:14px;line-height:1.55;margin:0 0 14px}
+.store-card a{color:#c24a00;font-weight:900}
+.store-note{margin-top:18px;background:#fff7f0;border:1px solid #ffd9bf;color:#7a3a08;border-radius:18px;padding:16px 18px;line-height:1.6}
+.chat-launch{position:fixed;right:22px;bottom:22px;z-index:90;border:0;border-radius:999px;background:var(--orange);color:#fff;min-height:58px;padding:15px 22px;font-weight:900;box-shadow:0 18px 42px rgba(255,98,0,.38);cursor:pointer;display:flex;align-items:center;gap:9px}
+.chat-launch span{width:10px;height:10px;border-radius:50%;background:#fff;box-shadow:0 0 0 5px rgba(255,255,255,.22)}
+.chat-panel{position:fixed;right:22px;bottom:92px;z-index:91;width:min(410px,calc(100vw - 28px));height:min(650px,calc(100dvh - 120px));background:#fff;border:1px solid var(--line);border-radius:28px;box-shadow:0 34px 90px rgba(6,19,53,.30);display:none;flex-direction:column;overflow:hidden}
+.chat-panel.open{display:flex}
+.chat-head{background:var(--navy);color:#fff;padding:18px 20px;display:flex;gap:12px;align-items:flex-start}
+.chat-head b{font-size:19px;display:block}.chat-head small{color:#c7d0e8;line-height:1.45;display:block;margin-top:3px}
+.chat-close{margin-left:auto;width:40px;height:40px;flex:0 0 40px;border-radius:50%;border:1px solid rgba(255,255,255,.25);background:transparent;color:#fff;font-size:21px;cursor:pointer}
+.chat-quick{display:flex;gap:8px;flex-wrap:wrap;padding:14px 16px 4px}
+.chat-quick button{border:1.5px solid #ffd9c4;background:#fff7f0;color:#9a3d00;border-radius:999px;padding:9px 12px;font-weight:800;cursor:pointer;font-size:13px}
+.chat-log{flex:1;overflow:auto;padding:16px;display:flex;flex-direction:column;gap:11px;background:var(--soft)}
+.chat-msg{max-width:88%;padding:13px 15px;border-radius:19px;line-height:1.55;font-size:14.5px;white-space:pre-line}
+.chat-msg.bot{align-self:flex-start;background:#fff;border:1px solid var(--line);border-bottom-left-radius:6px;color:#263354}
+.chat-msg.user{align-self:flex-end;background:var(--orange);color:#fff;border-bottom-right-radius:6px}
+.chat-msg a{color:#c24a00;font-weight:900;text-decoration:underline}
+.chat-form{display:flex;gap:9px;padding:13px;border-top:1px solid var(--line);background:#fff}
+.chat-form input{flex:1;min-height:52px!important}
+.chat-form button{border:0;border-radius:999px;background:var(--navy);color:#fff;font-weight:900;padding:0 20px;cursor:pointer}
+.chat-foot{padding:0 16px 13px;background:#fff;color:var(--muted);font-size:12px;line-height:1.45}
+@media(max-width:920px){.store-grid{grid-template-columns:1fr 1fr}.chat-launch{right:14px;bottom:150px}.chat-panel{right:14px;bottom:218px;height:min(590px,calc(100dvh - 238px))}}
+@media(max-width:560px){.store-grid{grid-template-columns:1fr}.chat-panel{left:14px;width:auto}.chat-launch{padding:14px 18px}}
 </style>
 </head>
 <body>
-<div class="demo-bar"><b>Private demo</b> &nbsp;Simulated booking and payments only. No live charges, no real couriers dispatched yet.</div>
+<div class="demo-bar"><b>Private demo</b> &nbsp;Operations are still in private demo and no real couriers are dispatched yet. Stripe live checkout is connected, so a completed checkout may authorize a real payment.</div>
 <header><div class="wrap nav">
   <a class="logo" href="#top" aria-label="HandOff home">
     <svg width="44" height="44" viewBox="0 0 64 64" role="img" aria-label="HandOff folded H logo"><path d="M8 6h15l7 18-7 6H8z" fill="#FF6200"/><path d="M56 6H41l-7 18 7 6h15z" fill="#c24a00"/><path d="M8 58h15l7-18-7-6H8z" fill="#FF8a3d"/><path d="M56 58H41l-7-18 7-6h15z" fill="#FF6200"/><path d="M18 32h22m0 0-7-7m7 7-7 7" stroke="#061335" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M46 32H24" stroke="#fff" stroke-width="2.4" stroke-linecap="round" opacity=".0"/></svg>
@@ -772,6 +800,25 @@ textarea{min-height:auto}
   <div id="verifyQueue" aria-live="polite"></div>
 </div></section>
 
+
+<section id="store-contacts"><div class="wrap">
+  <div class="sec-head"><div class="kicker">Store contacts</div><h2>Returning something? Contact the store too</h2><p>Public official store links for returns, pickup questions, hours, and policies. HandOff does not assume a retail partnership, and third party pickup or return eligibility is verified store by store.</p></div>
+  <div class="store-grid">
+    <div class="store-card"><b>Walmart</b><p>Returns, pickup orders, store hours, and help.</p><a href="https://www.walmart.com/help" target="_blank" rel="noopener noreferrer">Official Walmart help</a></div>
+    <div class="store-card"><b>Target</b><p>Returns, pickup orders, store hours, and help.</p><a href="https://www.target.com/help" target="_blank" rel="noopener noreferrer">Official Target help</a></div>
+    <div class="store-card"><b>Amazon</b><p>Orders, returns, refunds, and account help.</p><a href="https://www.amazon.com/help" target="_blank" rel="noopener noreferrer">Official Amazon help</a></div>
+    <div class="store-card"><b>Best Buy</b><p>Returns, exchanges, pickup orders, and support.</p><a href="https://www.bestbuy.com" target="_blank" rel="noopener noreferrer">Official Best Buy website</a></div>
+    <div class="store-card"><b>The Home Depot</b><p>Returns, pickup orders, store hours, and help.</p><a href="https://www.homedepot.com" target="_blank" rel="noopener noreferrer">Official Home Depot website</a></div>
+    <div class="store-card"><b>Lowe's</b><p>Returns, pickup orders, store hours, and help.</p><a href="https://www.lowes.com" target="_blank" rel="noopener noreferrer">Official Lowe's website</a></div>
+    <div class="store-card"><b>Kohl's</b><p>Returns, pickup orders, store hours, and help.</p><a href="https://www.kohls.com" target="_blank" rel="noopener noreferrer">Official Kohl's website</a></div>
+    <div class="store-card"><b>Costco</b><p>Warehouse hours, returns, orders, and help.</p><a href="https://www.costco.com" target="_blank" rel="noopener noreferrer">Official Costco website</a></div>
+    <div class="store-card"><b>Nike</b><p>Orders, returns, exchanges, and product help.</p><a href="https://www.nike.com/help" target="_blank" rel="noopener noreferrer">Official Nike help</a></div>
+    <div class="store-card"><b>Apple</b><p>Orders, returns, pickup, and product support.</p><a href="https://support.apple.com" target="_blank" rel="noopener noreferrer">Official Apple Support</a></div>
+    <div class="store-card"><b>CVS</b><p>Store hours, pickup, pharmacy, and customer care.</p><a href="https://www.cvs.com" target="_blank" rel="noopener noreferrer">Official CVS website</a></div>
+    <div class="store-card"><b>Walgreens</b><p>Store hours, pickup, pharmacy, and customer care.</p><a href="https://www.walgreens.com" target="_blank" rel="noopener noreferrer">Official Walgreens website</a></div>
+  </div>
+  <div class="store-note"><b>Before a return or store pickup:</b> check your receipt or order confirmation for the exact local store phone number, hours, return window, receipt rules, and whether another person may return or pick up for you. Store policies differ by location and item. HandOff cannot override a store policy.</div>
+</div></section>
 <section id="faq" class="soft"><div class="wrap">
   <div class="sec-head"><div class="kicker">FAQ</div><h2>Questions, answered straight</h2></div>
   <div class="faq">
@@ -785,7 +832,7 @@ textarea{min-height:auto}
     <details><summary>Will I see who my courier is?</summary><p>Yes. For good faith, every courier profile shows their picture, first name and last initial, rating, and the car they are driving with make, model, color, and a partial plate, so you know who is arriving. Full plate and phone number are never shown. On this demo the courier profiles are labeled samples, no real drivers yet, and ID, insurance, and background badges become real only after checks pass at launch.</p></details>
     <details><summary>How do drivers make money?</summary><p>Flat pay by distance, shown before you accept: $6.00 up to 3 miles, $11.00 up to 8 miles, up to $37.00 at 30 miles, plus 100% of tips. Use the earnings example above to model jobs per day. It is an example before gas, insurance, and taxes, not a guarantee, and HandOff is pre-launch demo.</p></details>
     <details><summary>Why do people pay for HandOff?</summary><p>Convenience. A flat price to skip the trip across town, with a known driver profile, PIN verification, live ETA, and photo proof. Low overhead, no fleet or inventory, means the driver keeps the majority of every job.</p></details>
-    <details><summary>Is this site taking real bookings?</summary><p>Not yet. This is a private demo with simulated booking and payments. No live charges are made and no real courier is dispatched from this page.</p></details>
+    <details><summary>Is this site taking real bookings?</summary><p>HandOff operations are still in private demo and no real courier is dispatched from this page yet. Stripe live checkout is connected, so do not complete checkout unless you intend to authorize a real payment. Contact support before paying if you are only testing.</p></details>
   </div>
 </div></section>
 </main>
@@ -834,6 +881,23 @@ textarea{min-height:auto}
     </div>
   </div>
 </div>
+
+<button class="chat-launch" id="chatLaunch" type="button" aria-haspopup="dialog" aria-controls="chatPanel" aria-expanded="false"><span aria-hidden="true"></span>Chat with HandOff</button>
+<section class="chat-panel" id="chatPanel" role="dialog" aria-modal="false" aria-labelledby="chatTitle" aria-hidden="true">
+  <div class="chat-head"><div><b id="chatTitle">HandOff automated chat</b><small>Instant answers about packages, pricing, returns, drivers, payments, and store contacts. Do not enter card details or share your PIN here.</small></div><button class="chat-close" id="chatClose" type="button" aria-label="Close chat">×</button></div>
+  <div class="chat-quick" aria-label="Quick questions">
+    <button type="button" data-chat-q="Where is my package?">Where is my package?</button>
+    <button type="button" data-chat-q="How much does it cost?">Pricing</button>
+    <button type="button" data-chat-q="How do returns and exchanges work?">Returns and exchanges</button>
+    <button type="button" data-chat-q="I need store contact information">Store contacts</button>
+    <button type="button" data-chat-q="How do payments work?">Payments</button>
+    <button type="button" data-chat-q="How do I become a driver?">Become a Driver</button>
+    <button type="button" data-chat-q="I need support">Talk to support</button>
+  </div>
+  <div class="chat-log" id="chatLog" aria-live="polite"></div>
+  <form class="chat-form" id="chatForm"><label class="sr-only" for="chatInput" style="position:absolute;left:-9999px">Ask HandOff a question</label><input id="chatInput" type="text" autocomplete="off" placeholder="Ask about your package, price, return, or store"><button type="submit">Send</button></form>
+  <div class="chat-foot">Automated answers only. For account, payment, safety, or package problems, email <a href="mailto:traviscarson98@gmail.com">traviscarson98@gmail.com</a>.</div>
+</section>
 <footer><div class="wrap">
   <div class="foot">
     <div>
@@ -845,7 +909,7 @@ textarea{min-height:auto}
       <div><b>Company</b><a href="#cities">Cities</a><a href="#courier">Become a Driver</a><a href="#my-handoffs">My HandOffs</a><a href="#tracking">Track</a><a href="#admin">Admin demo</a><a href="#faq">FAQ</a></div>
     </div>
   </div>
-  <div class="legal"><span>© 2026 HandOff. Private demo, simulations labeled. Demo sign-in only; real Google sign-in wires at launch with backend auth. No live charges.</span><span>Flat by distance · PIN + photo proof · Tips 100% to couriers</span></div>
+  <div class="legal"><span>© 2026 HandOff. Private demo, simulations labeled. Demo sign-in only; real Google sign-in wires at launch with backend auth. Stripe live checkout is connected.</span><span>Flat by distance · PIN + photo proof · Tips 100% to couriers</span></div>
 </div></footer>
 <script>
 // Exact HandOff tiers: [inclusive mile cap, courier pay cents, HandOff fee cents]
@@ -1441,6 +1505,48 @@ renderReviews();
   }
   ["calcJobs","calcMiles","calcDays","calcTip"].forEach(function(id){$(id).addEventListener("input",update)});
   update();
+})();
+</script>
+
+<script>
+// Automated HandOff chat: client-side keyword answers, no PIN or card collection.
+(function(){
+  var launch=document.getElementById("chatLaunch"),panel=document.getElementById("chatPanel"),close=document.getElementById("chatClose"),log=document.getElementById("chatLog"),form=document.getElementById("chatForm"),input=document.getElementById("chatInput");
+  if(!launch||!panel||!log||!form)return;
+  var support='<a href="mailto:traviscarson98@gmail.com">traviscarson98@gmail.com</a>';
+  var stores='Official public store contacts:<br>• <a href="https://www.walmart.com/help" target="_blank" rel="noopener noreferrer">Walmart help</a><br>• <a href="https://www.target.com/help" target="_blank" rel="noopener noreferrer">Target help</a><br>• <a href="https://www.amazon.com/help" target="_blank" rel="noopener noreferrer">Amazon help</a><br>• <a href="https://www.bestbuy.com" target="_blank" rel="noopener noreferrer">Best Buy</a><br>• <a href="https://www.homedepot.com" target="_blank" rel="noopener noreferrer">The Home Depot</a><br>• <a href="https://www.lowes.com" target="_blank" rel="noopener noreferrer">Lowe\'s</a><br>• <a href="https://www.kohls.com" target="_blank" rel="noopener noreferrer">Kohl\'s</a><br>• <a href="https://www.costco.com" target="_blank" rel="noopener noreferrer">Costco</a><br>Check your receipt or order confirmation for the exact local store phone, hours, return window, and whether another person may return or pick up for you. HandOff does not assume a retail partnership. More links are in the <a href="#store-contacts">Store contacts section</a>.';
+  var rules=[
+    {k:["where is my package","where is my order","track","tracking","package status","order status","eta","when will","arrive","delivery status"],a:'To check your package, open the <a href="#tracking">Track section</a> and enter your tracking token plus the pickup or delivery PIN from your booking. Do not share your PIN in this chat.\n\nStatus guide: Booked means waiting for a courier. Accepted means a courier claimed it. Picked up means the pickup PIN and photo step were completed. Delivered means the recipient PIN and photo proof were completed. If tracking does not open, the token and PIN must match exactly. Still stuck? Email support at '+support+'.'},
+    {k:["price","pricing","cost","how much","fee","quote","miles","tip"],a:"HandOff pricing is flat by road miles, before tip:\nUp to 3 mi: $8.99\nUp to 5 mi: $10.99\nUp to 8 mi: $14.49\nUp to 10 mi: $17.99\nUp to 15 mi: $23.99\nUp to 20 mi: $30.99\nUp to 25 mi: $37.99\nUp to 30 mi: $44.99\nA 7.2 mile job is $14.49 before tip. Tips go 100% to the driver. Over 30 miles needs approval and a custom quote."},
+    {k:["return","exchange","store pickup","pick up from store","retail","receipt","refund from store"],a:"For a return, pickup, or exchange, first confirm with the store that the item is eligible, the return window is open, and another person may complete it for you. Keep the receipt or order confirmation ready and add clear instructions and item photos when booking.\n\nHandOff does not assume a retail partnership, and eligibility is verified store by store.\n\n"+stores},
+    {k:["store contact","contact store","store phone","store number","walmart","target","amazon","best buy","home depot","lowe","kohl","costco","nike","apple store","cvs","walgreens"],a:stores},
+    {k:["pay","payment","card","apple pay","google pay","link","charge","authorize","hold","capture","refund","stripe"],a:"HandOff accepts card, Apple Pay, Google Pay, and Link through secure Stripe Checkout where supported. Stripe live checkout is connected. The total is authorized as a hold at booking and is designed to capture only after delivery is PIN and photo verified. Never enter card details in this chat.\n\nOperations are still in private demo and no real courier is dispatched yet, so contact support before completing checkout if you are only testing. For a payment or refund problem, email "+support+"."},
+    {k:["pin","photo","proof","code","verify","verification"],a:"Every handoff uses PIN verification and photo proof. The pickup PIN confirms the courier received the right item. The delivery PIN confirms the right recipient received it. Photo proof documents pickup and delivery. Never share a PIN in chat or give the delivery PIN before the item is in hand."},
+    {k:["driver","courier","become a driver","drive","earn","job","work"],a:'Drivers see flat pay before accepting: $6 up to 3 miles, $8 up to 5, $11 up to 8, $14 up to 10, $19 up to 15, $25 up to 20, $31 up to 25, and $37 up to 30, plus 100% of tips. Start in <a href="#courier">Become a Driver</a>. Identity, insurance, background, vehicle, and payout setup must be verified before real jobs. Demo profiles and sample reviews are labeled.'},
+    {k:["city","cities","kansas city","dallas","atlanta","chicago","st louis","denver","phoenix","location","available"],a:"HandOff is location based and launches city by city. This page shows Kansas City, St Louis, Dallas, Atlanta, and Chicago in the demo city selector, Denver launching, and Phoenix on the waitlist. Operations are still private demo, so use the city selector and waitlist to show demand in your city."},
+    {k:["send","pick up","pickup","what do you do","how does it work","service","book"],a:'HandOff is a location based courier service for four jobs: Send an item, Pick up an item, Return an item to a store, or Exchange items. Book the route, see flat pricing before checkout, get a known driver profile, follow tracking, and confirm each handoff with PIN and photo proof. Start at <a href="#book">Book a HandOff</a>.'},
+    {k:["failed","refused","missing","lost","damaged","wrong","problem","dispute","complaint","support","human","agent","contact"],a:"I am sorry there is a problem. Keep your tracking token, photos, receipt, and booking details ready, but do not share your PIN or card details here. Email HandOff support at "+support+" with what happened, the city, pickup and drop off areas, and the tracking token. For a store policy or refund decision, contact the store directly too."},
+    {k:["review","rating","real reviews","sample"],a:"Reviews and courier profiles on this page are labeled demo samples until verified completed deliveries earn real reviews. Verified reviews are designed to open only after PIN confirmed delivery."},
+    {k:["hello","hi","hey"],a:"Hi, I can help with your package, pricing, tracking, PIN and photo proof, returns, exchanges, store contacts, payments, cities, and becoming a driver. What do you need?"}
+  ];
+  function add(text,who){
+    var d=document.createElement("div");d.className="chat-msg "+who;
+    if(who==="bot"){d.innerHTML=text;}else{d.textContent=text;}
+    log.appendChild(d);log.scrollTop=log.scrollHeight;
+  }
+  function answer(q){
+    var t=" "+q.toLowerCase().replace(/[^a-z0-9 ]/g," ")+" ";
+    for(var i=0;i<rules.length;i++){for(var j=0;j<rules[i].k.length;j++){if(t.indexOf(rules[i].k[j])>-1)return rules[i].a;}}
+    return "I can answer general questions about packages, tracking, pricing, PIN and photo proof, returns, exchanges, store contacts, payments, cities, and drivers. Try a quick question above. For anything account specific or urgent, email support at "+support+".";
+  }
+  function ask(q){q=(q||"").trim();if(!q)return;add(q,"user");window.setTimeout(function(){add(answer(q),"bot");},180);}
+  function setOpen(open){panel.classList.toggle("open",open);panel.setAttribute("aria-hidden",open?"false":"true");launch.setAttribute("aria-expanded",open?"true":"false");if(open)input.focus();}
+  launch.addEventListener("click",function(){setOpen(!panel.classList.contains("open"));});
+  close.addEventListener("click",function(){setOpen(false);launch.focus();});
+  document.addEventListener("keydown",function(e){if(e.key==="Escape"&&panel.classList.contains("open"))setOpen(false);});
+  form.addEventListener("submit",function(e){e.preventDefault();ask(input.value);input.value="";});
+  panel.querySelectorAll("[data-chat-q]").forEach(function(b){b.addEventListener("click",function(){ask(b.getAttribute("data-chat-q"));});});
+  add("Hi, I am the HandOff automated chat. Ask me about your package, pricing, tracking, returns, exchanges, store contacts, payments, or becoming a driver.","bot");
 })();
 </script>
 </body>

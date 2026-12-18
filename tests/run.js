@@ -455,5 +455,19 @@ async function call(handler, { method = 'GET', url = '/', query, body, headers, 
     assert.ok(cfg.rewrites.some((x) => x.source === '/api/payments/paypal'));
   });
 
+  await test('automated chat and public store contacts present, no PayPal UI', async () => {
+    const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+    for (const s of ['id="chatLaunch"', 'id="chatPanel"', 'HandOff automated chat',
+      'Where is my package?', 'data-chat-q="How much does it cost?"',
+      'Returns and exchanges', 'Store contacts', 'traviscarson98@gmail.com',
+      'Do not enter card details or share your PIN here',
+      'id="store-contacts"', 'Official Walmart help', 'Official Target help',
+      'Official Amazon help', 'check your receipt', 'does not assume a retail partnership',
+      'Stripe live checkout is connected']) {
+      assert.ok(html.includes(s), `chat/store contacts missing ${s}`);
+    }
+    assert.ok(!/PayPal/i.test(html), 'PayPal must stay removed from UI');
+  });
+
   console.log(`\nAll ${passed} tests passed.`);
 })().catch((err) => { console.error('\nTEST FAILURE:', err); process.exit(1); });
