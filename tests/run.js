@@ -430,5 +430,30 @@ async function call(handler, { method = 'GET', url = '/', query, body, headers, 
   });
 
 
+  await test('paypal separate option: demo create/status/capture, split, 8 functions', async () => {
+    let r = await call(apiPayments, { method: 'POST', url: '/api/payments?action=paypal',
+      body: { miles: 7.2, tipCents: 300 } });
+    assert.strictEqual(r.status, 201);
+    assert.strictEqual(r.data.provider, 'paypal');
+    assert.strictEqual(r.data.demoMode, true);
+    assert.strictEqual(r.data.checkout.amountCents, 1749);
+    assert.strictEqual(r.data.checkout.status, 'demo_only_no_charge');
+    assert.strictEqual(r.data.split.driverAmountCents, 1400);
+    assert.strictEqual(r.data.split.applicationFeeCents, 349);
+    r = await call(apiPayments, { url: '/api/payments?action=paypal' });
+    assert.strictEqual(r.data.paypalConfigured, false);
+    r = await call(apiPayments, { method: 'POST', url: '/api/payments?action=paypal',
+      body: { action: 'capture', authorizationId: 'demo_auth' } });
+    assert.strictEqual(r.data.status, 'demo_only_no_charge');
+    r = await call(apiPayments, { method: 'POST', url: '/api/payments/paypal',
+      body: { miles: 7.2, tipCents: 0 } });
+    assert.strictEqual(r.data.checkout.amountCents, 1449);
+    const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+    assert.ok(html.includes('data-pay-method="paypal"'));
+    assert.ok(html.includes('/api/payments?action=paypal'));
+    const cfg = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'vercel.json'), 'utf8'));
+    assert.ok(cfg.rewrites.some((x) => x.source === '/api/payments/paypal'));
+  });
+
   console.log(`\nAll ${passed} tests passed.`);
 })().catch((err) => { console.error('\nTEST FAILURE:', err); process.exit(1); });

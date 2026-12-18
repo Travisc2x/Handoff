@@ -107,3 +107,35 @@ Live payments stay blocked in code: a live secret key is refused unless
 - [ ] Live keys + live webhook secret entered in Vercel by Travis,
       `HANDOFF_ALLOW_LIVE_PAYMENTS=true`, redeploy, one small real
       transaction tested and refunded.
+
+## PayPal — separate payment option alongside Stripe
+
+Customers can choose PayPal instead of Stripe card/Apple Pay/Google Pay/Link
+at booking. Same server-calculated split (driver majority, HandOff flat fee,
+tip 100% driver), same authorize-at-booking, capture-after-verified-delivery
+flow via PayPal Orders API v2 (`intent: AUTHORIZE`). PayPal settles to
+HandOff's PayPal account; driver payout stays Stripe Connect/manual until
+PayPal Payouts is enabled. Demo mode with no credentials: no charge.
+
+Travis taps (personal accounts only, HandOff separate from LeapX):
+1. Sign in at paypal.com with Travis personal account; create/upgrade a
+   PayPal Business account for HandOff only if needed. Never LeapX.
+2. developer.paypal.com → Apps & Credentials → Sandbox → create app
+   "HandOff", copy sandbox Client ID + Secret.
+3. Vercel → lxusa/handoff → Environment Variables (all environments):
+   `PAYPAL_CLIENT_ID`, `PAYPAL_CLIENT_SECRET`, `PAYPAL_ENV=sandbox`.
+   Never in chat/code/git, never in LeapX/Commonplan projects.
+4. PayPal developer dashboard → Webhooks → add
+   `https://handoff-dusky-nu.vercel.app/api/payments?action=paypal`
+   (events: PAYMENT.CAPTURE.COMPLETED, PAYMENT.CAPTURE.REFUNDED,
+   CHECKOUT.ORDER.APPROVED), copy Webhook ID into `PAYPAL_WEBHOOK_ID`.
+5. Redeploy, book with PayPal selected, pay with a PayPal sandbox buyer,
+   verify authorize → capture → refund. Live only after the live gate:
+   `PAYPAL_ENV=live` + live credentials + `HANDOFF_ALLOW_LIVE_PAYMENTS=true`
+   on Travis approval. Live is refused in code without that flag.
+
+API: `POST /api/payments?action=paypal` `{action:"create", jobId|miles+tipCents}`,
+`{action:"authorize", orderId}`, `{action:"capture", authorizationId}`,
+`{action:"refund", captureId, amountCents?}`, `{action:"webhook", event}`,
+GET/`{action:"status"}`. Legacy `/api/payments/paypal` rewrites here.
+Still 8 Serverless Functions total.

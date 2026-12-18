@@ -61,6 +61,10 @@
     {
       "source": "/api/payments/payouts",
       "destination": "/api/payments?action=payouts"
+    },
+    {
+      "source": "/api/payments/paypal",
+      "destination": "/api/payments?action=paypal"
     }
   ]
 }
