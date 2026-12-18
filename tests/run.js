@@ -430,7 +430,7 @@ async function call(handler, { method = 'GET', url = '/', query, body, headers, 
   });
 
 
-  await test('paypal separate option: demo create/status/capture, split, 8 functions', async () => {
+  await test('paypal backend retained harmless, UI removed: demo create/status/capture, split, 8 functions', async () => {
     let r = await call(apiPayments, { method: 'POST', url: '/api/payments?action=paypal',
       body: { miles: 7.2, tipCents: 300 } });
     assert.strictEqual(r.status, 201);
@@ -449,8 +449,8 @@ async function call(handler, { method = 'GET', url = '/', query, body, headers, 
       body: { miles: 7.2, tipCents: 0 } });
     assert.strictEqual(r.data.checkout.amountCents, 1449);
     const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
-    assert.ok(html.includes('data-pay-method="paypal"'));
-    assert.ok(html.includes('/api/payments?action=paypal'));
+    assert.ok(!html.includes('data-pay-method="paypal"'));
+    assert.ok(!html.includes('/api/payments?action=paypal')); assert.ok(!/PayPal/i.test(html));
     const cfg = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'vercel.json'), 'utf8'));
     assert.ok(cfg.rewrites.some((x) => x.source === '/api/payments/paypal'));
   });

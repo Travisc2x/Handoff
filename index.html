@@ -478,13 +478,12 @@ textarea{min-height:auto}
         <div class="review-box" id="reviewBox" aria-live="polite"></div>
         <div class="pay-box" id="payBox">
           <h3 style="margin:0 0 4px;color:var(--navy)">Payment options</h3>
-          <p class="qnote" style="margin:0">Secure checkout by Stripe or PayPal, your choice. We authorize (hold) the total at booking and capture only after delivery is PIN and photo verified. <span id="payModeNote"><b>Demo mode:</b> payment keys are not connected yet, so nothing is collected and nothing is charged.</span></p>
+          <p class="qnote" style="margin:0">Secure checkout by Stripe. We authorize (hold) the total at booking and capture only after delivery is PIN and photo verified. <span id="payModeNote"><b>Demo mode:</b> payment keys are not connected yet, so nothing is collected and nothing is charged.</span></p>
           <div class="pay-options" role="radiogroup" aria-label="Payment method">
             <button type="button" class="pay-option active" data-pay-method="card" role="radio" aria-checked="true"><span><b>Card</b><small>Visa, Mastercard, Amex, Discover</small></span></button>
             <button type="button" class="pay-option" data-pay-method="apple_pay" role="radio" aria-checked="false"><span><b>Apple Pay</b><small>Shown in Stripe Checkout on supported Apple devices</small></span></button>
             <button type="button" class="pay-option" data-pay-method="google_pay" role="radio" aria-checked="false"><span><b>Google Pay</b><small>Shown in Stripe Checkout on supported devices</small></span></button>
             <button type="button" class="pay-option" data-pay-method="link" role="radio" aria-checked="false"><span><b>Link</b><small>Stripe Link one-click checkout</small></span></button>
-            <button type="button" class="pay-option" data-pay-method="paypal" role="radio" aria-checked="false"><span><b>PayPal</b><small>Separate option: pay with your PayPal account</small></span></button>
           </div>
           <div class="pay-split" id="paySplit" aria-live="polite"></div>
           <p class="qnote">Driver keeps the majority: courier pay plus 100% of your tip. HandOff keeps only the flat fee shown. Change your tip in the price panel any time before booking.</p>
@@ -492,7 +491,7 @@ textarea{min-height:auto}
       </div>
       <button class="btn btn-orange" type="submit" style="width:100%;padding:16px;font-size:16px" id="bookBtn">Book + authorize payment</button>
       <div class="success" id="bookSuccess" role="status"></div>
-      <p class="qnote" style="margin-top:12px">Submitting creates the job, then opens secure Stripe Checkout or PayPal to authorize payment. In demo mode (no payment keys connected) nothing is charged and no real courier is dispatched.</p>
+      <p class="qnote" style="margin-top:12px">Submitting creates the job, then opens secure Stripe Checkout to authorize payment. In demo mode (no payment keys connected) nothing is charged and no real courier is dispatched.</p>
     </form>
     <aside class="quote" aria-live="polite">
       <h3>Your flat price</h3>
@@ -1289,7 +1288,7 @@ renderReviews();
     job.mine=true;job.sample=false;
     jobs=jobs.filter(j=>j.id!==job.id);jobs.push(job);saveJobs(jobs);renderAll();
     btn.textContent="Opening secure checkout…";
-    const payUrl=payMethod==="paypal"?"/api/payments?action=paypal":"/api/payments?action=checkout";
+    const payUrl="/api/payments?action=checkout";
     const pay=await api(payUrl,{method:"POST",body:JSON.stringify(
       r.ok&&job.id?{jobId:job.id,paymentMethod:payMethod,authorizeOnly:true}
                   :{miles:d.miles,tipCents:tip,paymentMethod:payMethod,authorizeOnly:true})});
@@ -1297,7 +1296,7 @@ renderReviews();
     if(checkoutUrl){window.location.href=checkoutUrl;return;}
     btn.disabled=false;btn.textContent="Book + authorize payment";
     const payNote=pay.ok&&pay.data&&pay.data.demoMode
-      ?" Payment: demo mode, "+(payMethod==="paypal"?"PayPal":"Stripe")+" not connected yet, so nothing was collected and nothing was charged."
+      ?" Payment: demo mode, "+"Stripe"+" not connected yet, so nothing was collected and nothing was charged."
       :" Payment could not start; your job is saved and no charge was made.";
     const s=$("bookSuccess");s.classList.add("show");
     s.innerHTML="<b>HandOff booked"+(r.ok?" via API":" locally (API unavailable)")+".</b> "+esc(job.mode)+" in "+esc(job.city)+", "+Number(job.miles).toFixed(1)+" mi, "+money(job.totalCents)+" total"+(tip?" including "+money(tip)+" tip, 100% to courier":"")+"."+payNote
