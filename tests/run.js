@@ -455,19 +455,31 @@ async function call(handler, { method = 'GET', url = '/', query, body, headers, 
     assert.ok(cfg.rewrites.some((x) => x.source === '/api/payments/paypal'));
   });
 
-  await test('automated chat and public store contacts present, no PayPal UI', async () => {
+  await test('smart automated chat, tracking/routing knowledge, store contacts, no PayPal UI', async () => {
     const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
     for (const s of ['id="chatLaunch"', 'id="chatPanel"', 'HandOff automated chat',
-      'Where is my package?', 'data-chat-q="How much does it cost?"',
-      'Returns and exchanges', 'Store contacts', 'traviscarson98@gmail.com',
-      'Do not enter card details or share your PIN here',
+      '>Track package</button>', '>Get price</button>', '>Store contacts</button>', '>Talk to support</button>',
+      'Where is my package?', 'Returns and exchanges', 'traviscarson98@gmail.com',
+      'Do not enter card details or share your PIN here', 'chat-typing', 'chat-suggest',
+      'scoreIntent', 'synonyms', 'bestAnswer', 'follow-up questions',
+      'tracking token', 'private expiring tracking link', 'recipient PIN in that Tracking section only',
+      'Offered:', 'Accepted:', 'Picked up:', 'En route:', 'Delivered:', 'Failed:',
+      'road miles, not straight-line distance', 'multiple stops', 'ETA and GPS',
+      'Now vs scheduled', 'courier accepts', 'partial plate', 'pickup PIN', 'photo proof',
+      'package is late', 'Failed or refused delivery recovery', 'Address, stop, time, or item changes need approval',
+      'package size', 'declared value', 'prohibited/restricted guidance', 'store eligibility',
+      'does not assume a retail partnership', 'Up to 30 mi: $37.00 + $7.99 = $44.99',
+      '7.2 miles is $14.49 before tip', '100% of every tip goes to the courier',
+      'authorized as a hold', 'capture after delivery', 'Refunds and holds',
+      'Stripe Connect payout setup', 'Payout timing depends', 'waitlist',
+      'Continue with Google', 'real Google authentication is not connected yet',
+      'labeled demo samples', 'Disputes and problems', 'fully automated',
+      'no real couriers are dispatched', 'Stripe live checkout is connected',
       'id="store-contacts"', 'Official Walmart help', 'Official Target help',
-      'Official Amazon help', 'check your receipt', 'does not assume a retail partnership',
-      'Stripe live checkout is connected']) {
-      assert.ok(html.includes(s), `chat/store contacts missing ${s}`);
+      'Official Amazon help', 'check your receipt']) {
+      assert.ok(html.includes(s), `smart chat/store contacts missing ${s}`);
     }
     assert.ok(!/PayPal/i.test(html), 'PayPal must stay removed from UI');
   });
-
   console.log(`\nAll ${passed} tests passed.`);
 })().catch((err) => { console.error('\nTEST FAILURE:', err); process.exit(1); });
