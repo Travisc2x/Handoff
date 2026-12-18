@@ -9,20 +9,25 @@ const assert = require('assert');
 const { quote, TIERS } = require('../lib/pricing');
 const quoteApi = require('../api/quote');
 const jobsApi = require('../api/jobs');
-const jobApi = require('../api/jobs/[id]');
+const jobApi = require('../lib/handlers/job-detail');
 const trackingApi = require('../api/tracking');
-const reviewsApi = require('../api/reviews');
-const waitlistApi = require('../api/waitlist');
-const sessionApi = require('../api/auth/session');
-const googleApi = require('../api/auth/google');
-const checkoutApi = require('../api/payments/checkout');
+const reviewsApi = require('../lib/handlers/reviews');
+const waitlistApi = require('../lib/handlers/waitlist');
+const sessionApi = require('../lib/handlers/auth-session');
+const googleApi = require('../lib/handlers/auth-google');
+const checkoutApi = require('../lib/handlers/payments-checkout');
 const couriersApi = require('../api/couriers');
-const intentApi = require('../api/payments/intent');
-const connectApi = require('../api/payments/connect');
-const refundApi = require('../api/payments/refund');
-const payoutsApi = require('../api/payments/payouts');
+const intentApi = require('../lib/handlers/payments-intent');
+const connectApi = require('../lib/handlers/payments-connect');
+const refundApi = require('../lib/handlers/payments-refund');
+const payoutsApi = require('../lib/handlers/payments-payouts');
 const stripeWebhookApi = require('../api/webhooks/stripe');
 const stripeLib = require('../lib/stripe');
+// Consolidated Serverless Function entrypoints (Vercel Hobby limit: 12)
+const apiAuth = require('../api/auth');
+const apiPayments = require('../api/payments');
+const apiCommunity = require('../api/community');
+const fs = require('fs'); const path = require('path');
 
 let passed = 0;
 async function test(name, fn) {
@@ -355,6 +360,73 @@ async function call(handler, { method = 'GET', url = '/', query, body, headers, 
     const unconfigured = await call(stripeWebhookApi, { method: 'POST', rawBody: '{}',
       headers: { 'stripe-signature': 't=1,v1=x' } });
     assert.strictEqual(unconfigured.status, 503);
+  });
+
+
+  await test('consolidation: 8 Serverless Functions, under Hobby 12 limit', () => {
+    const files = [];
+    (function walk(dir) {
+      for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+        const p = path.join(dir, e.name);
+        if (e.isDirectory()) walk(p); else if (e.name.endsWith('.js')) files.push(p);
+      }
+    })(path.join(__dirname, '..', 'api'));
+    assert.ok(files.length <= 12, `too many functions: ${files.length}`);
+    assert.strictEqual(files.length, 8, files.sort().join(', '));
+  });
+  await test('consolidation: canonical ?action= dispatch (auth/payments/community/jobs)', async () => {
+    let r = await call(apiAuth, { url: '/api/auth?action=session' });
+    assert.strictEqual(r.status, 200); assert.strictEqual(r.data.config.demoMode, true);
+    r = await call(apiAuth, { url: '/api/auth?action=google' });
+    assert.strictEqual(r.data.demoMode, true);
+    r = await call(apiPayments, { method: 'POST', url: '/api/payments?action=checkout',
+      body: { miles: 7.2, tipCents: 300 } });
+    assert.strictEqual(r.status, 201);
+    assert.strictEqual(r.data.checkout.amountCents, 1749); // 1449 + 300 tip
+    assert.strictEqual(r.data.split.driverAmountCents, 1400);
+    assert.strictEqual(r.data.split.applicationFeeCents, 349);
+    r = await call(apiPayments, { url: '/api/payments?action=connect&courierId=courier_sample_maya' });
+    assert.strictEqual(r.status, 200); assert.ok(r.data.connect.accountId);
+    r = await call(apiPayments, { url: '/api/payments?action=payouts&courierId=courier_sample_maya' });
+    assert.strictEqual(r.status, 200);
+    r = await call(apiCommunity, { url: '/api/community?action=waitlist' });
+    assert.strictEqual(r.status, 200); assert.strictEqual(r.data.count, 1);
+    r = await call(apiCommunity, { url: '/api/community?action=reviews' });
+    assert.strictEqual(r.status, 200);
+    assert.ok(r.data.reviews.some((x) => x.sample === true));
+    r = await call(jobsApi, { url: `/api/jobs?id=${created.job.id}` });
+    assert.strictEqual(r.status, 200); assert.strictEqual(r.data.job.id, created.job.id);
+    r = await call(apiPayments, { method: 'POST', url: '/api/payments?action=nope', body: {} });
+    assert.strictEqual(r.status, 404); assert.strictEqual(r.data.error.code, 'UNKNOWN_ACTION');
+  });
+  await test('consolidation: legacy paths still dispatch + rewrites preserved', async () => {
+    let r = await call(apiPayments, { method: 'POST', url: '/api/payments/checkout',
+      body: { miles: 7.2, tipCents: 0 } });
+    assert.strictEqual(r.data.checkout.amountCents, 1449);
+    r = await call(apiAuth, { url: '/api/auth/google-callback' });
+    assert.strictEqual(r.data.demoMode, true);
+    r = await call(apiCommunity, { url: '/api/reviews' });
+    assert.strictEqual(r.status, 200);
+    r = await call(jobsApi, { url: `/api/jobs/${created.job.id}` });
+    assert.strictEqual(r.status, 200); assert.strictEqual(r.data.job.id, created.job.id);
+    const cfg = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'vercel.json'), 'utf8'));
+    const sources = cfg.rewrites.map((x) => x.source);
+    for (const s of ['/api/jobs/:id', '/api/reviews', '/api/waitlist',
+      '/api/auth/session', '/api/auth/google', '/api/auth/google-callback',
+      '/api/payments/checkout', '/api/payments/intent', '/api/payments/connect',
+      '/api/payments/refund', '/api/payments/payouts']) {
+      assert.ok(sources.includes(s), `missing rewrite ${s}`);
+    }
+    const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+    for (const s of ['/api/auth?action=session', '/api/payments?action=checkout',
+      '/api/payments?action=connect', '/api/community?action=waitlist',
+      '/api/jobs?id=', 'Become a user', 'Become a Driver']) {
+      assert.ok(html.includes(s), `front end missing ${s}`);
+    }
+    for (const s of ['"/api/auth/session"', '"/api/payments/checkout"',
+      '"/api/payments/connect"', '"/api/waitlist"', '"/api/jobs/"']) {
+      assert.ok(!html.includes(s), `front end still calls legacy ${s}`);
+    }
   });
 
 

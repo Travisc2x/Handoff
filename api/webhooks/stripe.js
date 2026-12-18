@@ -12,7 +12,7 @@
 const { getStore, addEvent } = require('../../lib/store');
 const { json, error, methodGuard, readRawBody, handleError } = require('../../lib/http');
 const stripe = require('../../lib/stripe');
-const { saveAccount } = require('../payments/connect');
+const { saveAccount } = require('../../lib/handlers/payments-connect');
 
 function findPayment(store, obj) {
   if (!store.payments) return null;

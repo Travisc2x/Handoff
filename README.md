@@ -41,17 +41,16 @@ deployed into a LeapX property.
 ```text
 handoff-vercel-site/
 ├── index.html            # Whole front end in one file (HTML, CSS, JS inline)
-├── api/                  # Vercel serverless API routes (see docs/API.md)
+├── api/                  # 8 Vercel Serverless Functions (Hobby limit is 12)
 │   ├── quote.js          # GET/POST /api/quote
-│   ├── jobs.js           # GET/POST /api/jobs
-│   ├── jobs/[id].js      # GET/PATCH /api/jobs/:id
-│   ├── tracking.js       # GET /api/tracking
-│   ├── reviews.js        # GET/POST /api/reviews
-│   ├── waitlist.js       # /api/waitlist
-│   ├── auth/             # session, Google sign in, OAuth callback
-│   ├── payments/         # Stripe Checkout, intents, Connect, refunds, payouts
-│   └── webhooks/         # Signed Stripe webhook receiver
-├── lib/                  # Shared server helpers (pricing, auth, db, providers)
+│   ├── jobs.js           # /api/jobs list/create + ?id= detail/actions
+│   ├── couriers.js       # Courier profiles (picture, name, car) + onboarding
+│   ├── tracking.js       # GET/POST /api/tracking
+│   ├── community.js      # ?action=reviews | waitlist
+│   ├── auth.js           # ?action=session | google | google-callback
+│   ├── payments.js       # ?action=checkout|intent|connect|refund|payouts
+│   └── webhooks/stripe.js # Signed Stripe webhook receiver (raw body)
+├── lib/                  # Shared helpers + handlers/ (dispatched by api/)
 ├── tests/
 │   └── run.js            # Test runner: node tests/run.js
 ├── docs/
@@ -187,7 +186,10 @@ never be sent to the browser, prefixed for client exposure, or committed.
 
 ## API
 
-Endpoint reference: [`docs/API.md`](docs/API.md). In short:
+Endpoint reference: [`docs/API.md`](docs/API.md). Routes are consolidated
+into 8 Serverless Functions for the Vercel Hobby 12-function limit; legacy
+paths below still work via `vercel.json` rewrites to the canonical
+`?action=` routes. In short:
 
 - `GET/POST /api/quote` — pricing tiers, and price a trip by distance.
 - `GET/POST /api/jobs`, `GET/PATCH /api/jobs/:id` — create and manage jobs

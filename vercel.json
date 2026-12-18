@@ -1,1 +1,66 @@
-{"$schema":"https://openapi.vercel.sh/vercel.json","cleanUrls":true,"headers":[{"headers":[{"key":"X-Content-Type-Options","value":"nosniff"},{"key":"Referrer-Policy","value":"strict-origin-when-cross-origin"}],"source":"/(.*)"}],"trailingSlash":false}
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "cleanUrls": true,
+  "headers": [
+    {
+      "headers": [
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        }
+      ],
+      "source": "/(.*)"
+    }
+  ],
+  "trailingSlash": false,
+  "rewrites": [
+    {
+      "source": "/api/jobs/:id",
+      "destination": "/api/jobs?id=:id"
+    },
+    {
+      "source": "/api/reviews",
+      "destination": "/api/community?action=reviews"
+    },
+    {
+      "source": "/api/waitlist",
+      "destination": "/api/community?action=waitlist"
+    },
+    {
+      "source": "/api/auth/session",
+      "destination": "/api/auth?action=session"
+    },
+    {
+      "source": "/api/auth/google",
+      "destination": "/api/auth?action=google"
+    },
+    {
+      "source": "/api/auth/google-callback",
+      "destination": "/api/auth?action=google-callback"
+    },
+    {
+      "source": "/api/payments/checkout",
+      "destination": "/api/payments?action=checkout"
+    },
+    {
+      "source": "/api/payments/intent",
+      "destination": "/api/payments?action=intent"
+    },
+    {
+      "source": "/api/payments/connect",
+      "destination": "/api/payments?action=connect"
+    },
+    {
+      "source": "/api/payments/refund",
+      "destination": "/api/payments?action=refund"
+    },
+    {
+      "source": "/api/payments/payouts",
+      "destination": "/api/payments?action=payouts"
+    }
+  ]
+}

@@ -1257,7 +1257,7 @@ renderReviews();
   document.querySelectorAll(".tab,.tip").forEach(b=>b.addEventListener("click",queueQuote));
 
   let payMethod="card";
-  api("/api/auth/session",{method:"GET"}).then(r=>{
+  api("/api/auth?action=session",{method:"GET"}).then(r=>{
     const c=r.ok&&r.data&&r.data.config;
     if(c&&c.stripeConfigured&&$("payModeNote"))$("payModeNote").innerHTML="<b>Stripe "+esc(c.stripeMode||"test")+" mode connected.</b> Checkout opens on Stripe's secure page.";
     const qs=new URLSearchParams(window.location.search);
@@ -1271,7 +1271,7 @@ renderReviews();
   const connectBtn=$("connectBtn");
   if(connectBtn)connectBtn.addEventListener("click",async()=>{
     const msg=$("connectMsg");msg.classList.add("show");msg.innerHTML="Opening secure Stripe payout setup…";
-    const r=await api("/api/payments/connect",{method:"POST",body:JSON.stringify({action:"onboard",courierId:(myCourier&&myCourier.id)||"courier_demo"})});
+    const r=await api("/api/payments?action=connect",{method:"POST",body:JSON.stringify({action:"onboard",courierId:(myCourier&&myCourier.id)||"courier_demo"})});
     if(r.ok&&r.data&&r.data.onboardingUrl){window.location.href=r.data.onboardingUrl;return;}
     msg.innerHTML="<b>Demo mode.</b> "+esc((r.data&&r.data.message)||"Stripe Connect is not connected yet. Once test keys are in, this button opens Stripe's secure driver onboarding for identity and bank details.");
   });
@@ -1288,7 +1288,7 @@ renderReviews();
     job.mine=true;job.sample=false;
     jobs=jobs.filter(j=>j.id!==job.id);jobs.push(job);saveJobs(jobs);renderAll();
     btn.textContent="Opening secure checkout…";
-    const pay=await api("/api/payments/checkout",{method:"POST",body:JSON.stringify(
+    const pay=await api("/api/payments?action=checkout",{method:"POST",body:JSON.stringify(
       r.ok&&job.id?{jobId:job.id,paymentMethod:payMethod,authorizeOnly:true}
                   :{miles:d.miles,tipCents:tip,paymentMethod:payMethod,authorizeOnly:true})});
     const checkoutUrl=pay.ok&&pay.data&&(pay.data.checkoutUrl||(pay.data.checkout&&pay.data.checkout.url));
@@ -1330,7 +1330,7 @@ renderReviews();
     if(job.status!=="open"){msg.classList.add("show");msg.innerHTML="<b>Already taken.</b> Acceptance is atomic, so this job belongs to the first courier who accepted it.";renderAll();return;}
     btn.disabled=true;btn.textContent="Accepting…";
     const me=myCourier||courierForCity(job.city);
-    const r=await api("/api/jobs/"+encodeURIComponent(id),{method:"PATCH",body:JSON.stringify({action:"accept",courierId:me.id,courierName:me.displayName,courier:me})});
+    const r=await api("/api/jobs?id="+encodeURIComponent(id),{method:"PATCH",body:JSON.stringify({action:"accept",courierId:me.id,courierName:me.displayName,courier:me})});
     if(r.status===409){job.status="accepted";job.takenBy="another courier";saveJobs(jobs);renderAll();
       msg.classList.add("show");msg.innerHTML="<b>Already taken.</b> Another courier accepted first. Atomic acceptance means it cannot be double booked.";return;}
     if(job.status!=="open"){renderAll();msg.classList.add("show");msg.innerHTML="<b>Already taken.</b> Acceptance is atomic, so this job belongs to the first courier who accepted it.";return;}
@@ -1342,7 +1342,7 @@ renderReviews();
   async function resolveDispute(id,who,btn){
     const job=jobs.find(j=>j.id===id);if(!job||!job.dispute)return;
     btn.disabled=true;
-    const r=await api("/api/jobs/"+encodeURIComponent(id),{method:"PATCH",body:JSON.stringify({action:"resolve_dispute",resolution:who})});
+    const r=await api("/api/jobs?id="+encodeURIComponent(id),{method:"PATCH",body:JSON.stringify({action:"resolve_dispute",resolution:who})});
     job.dispute.status="resolved";job.dispute.resolution="Resolved for the "+who+" (demo).";if(job.status==="disputed")job.status="delivered";
     saveJobs(jobs);renderAll();
     const m=$("adminMsg");m.classList.add("show");
@@ -1377,7 +1377,7 @@ renderReviews();
   $("trackingForm").addEventListener("submit",e=>{e.preventDefault();runTracking();});
 
   async function postWaitlist(payload,successEl,msg){
-    const r=await api("/api/waitlist",{method:"POST",body:JSON.stringify(payload)});
+    const r=await api("/api/community?action=waitlist",{method:"POST",body:JSON.stringify(payload)});
     if(!r.ok){
       let list=[];try{list=JSON.parse(localStorage.getItem(WAIT_KEY)||"[]");}catch(e){}
       list.push(Object.assign({at:new Date().toISOString()},payload));

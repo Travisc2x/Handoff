@@ -25,6 +25,28 @@ Stripe **test mode** only. No live charges and no real courier dispatch.
   role or not your job, `404` not found, `409` job state does not allow the
   action (for example accepting a job that is already taken).
 
+## Consolidated routing (Hobby function limit)
+
+Vercel Hobby allows 12 Serverless Functions per deployment, so `api/` holds
+exactly 8 entrypoints and handler logic lives in `lib/handlers/`:
+
+| Function | Canonical route | Legacy paths (rewritten in `vercel.json`) |
+| --- | --- | --- |
+| `api/quote.js` | `/api/quote` | — |
+| `api/jobs.js` | `/api/jobs`, `/api/jobs?id=<id>` | `/api/jobs/:id` |
+| `api/couriers.js` | `/api/couriers` | — |
+| `api/tracking.js` | `/api/tracking` | — |
+| `api/community.js` | `/api/community?action=reviews\|waitlist` | `/api/reviews`, `/api/waitlist` |
+| `api/auth.js` | `/api/auth?action=session\|google\|google-callback` | `/api/auth/session`, `/api/auth/google`, `/api/auth/google-callback` |
+| `api/payments.js` | `/api/payments?action=checkout\|intent\|connect\|refund\|payouts` | `/api/payments/checkout`, `intent`, `connect`, `refund`, `payouts` |
+| `api/webhooks/stripe.js` | `/api/webhooks/stripe` | — (separate: raw-body signature check) |
+
+The routing `action` query param is stripped before the handler runs, so a
+handler's own body `action` (for example Connect `onboard`/`status` or
+PaymentIntent `create`/`capture`) keeps its original meaning. Unknown
+actions return `404 UNKNOWN_ACTION`. Endpoint headings below use the legacy
+paths; behavior, methods, and response shapes are unchanged.
+
 ## Endpoints
 
 ### Quote
